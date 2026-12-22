@@ -70,6 +70,15 @@ const ok = (m) => console.log("  ok  " + m);
     console.log("      CT incline:", JSON.stringify(inc.groups.map((g) => [g.last_weight, g.last, "->", g.weight, g.target, g.action])), "range", inc.range);
     assert(s.volume.some((v) => v[0] === "chest"));
 
+    // rest-day advice
+    assert(s.readiness.advice);
+    const { restAdvice } = require("../lib/coach.js").makeCoach({ targets: {} });
+    assert.equal(restAdvice("rest", 0).advice, "Take tomorrow off.");
+    assert.equal(restAdvice("rest", 1).advice, "Take today off.");
+    assert(restAdvice("watch", 1).advice.startsWith("Consider taking today off"));
+    assert.equal(restAdvice("go", 0).call, "go");
+    assert.equal(restAdvice("rest", 3).call, "go"); assert(restAdvice("rest", 3).advice.includes("2 rest days")); ok("rest-day advice follows the call and time since last session");
+
     // range override
     r = await req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify({ range: { track: "CT", exercise: inc.exercise, lo: 6, hi: 8 } }) });
     assert.equal(r.status, 200);

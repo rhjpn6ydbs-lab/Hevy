@@ -56,8 +56,8 @@
     const r = S.readiness;
     $("ready").innerHTML =
       '<div><span class="badge ' + r.call + '">' + r.call.toUpperCase() + "</span>" +
-      '<div class="big">' + ({ go: "Train", watch: "Train, but watch it", rest: "Recovery looks short" }[r.call]) + "</div></div>" +
-      '<div style="flex:1;min-width:240px"><div>As of ' + nice(r.date) + ": " + r.streak + " lifting day" + (r.streak === 1 ? "" : "s") + " in a row.</div>" +
+      '<div class="big">' + ({ go: "Train", watch: "Train, but watch it", rest: "Time to rest" }[r.call]) + "</div></div>" +
+      '<div style="flex:1;min-width:240px"><div>As of ' + nice(r.date) + ": " + r.streak + " lifting day" + (r.streak === 1 ? "" : "s") + " in a row.</div><div><strong>" + esc(r.advice) + "</strong></div>" +
       (r.reasons.length ? "<ul>" + r.reasons.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "<div class='why'>No warning signs.</div>") + "</div>";
   }
 

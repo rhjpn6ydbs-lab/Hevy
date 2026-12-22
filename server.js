@@ -246,9 +246,12 @@ function buildState(user, unit, tz) {
     flags: coach.sessionFlags(sessions, lastIdx[title]),
   }));
   const latest = sessions[sessions.length - 1];
+  const readiness = coach.readiness(sessions);
+  const daysSince = Math.round((Date.parse(fmt.format(new Date())) - Date.parse(latest.date)) / 86400e3);
+  Object.assign(readiness, coach.restAdvice(readiness.call, daysSince));
   return {
     unit, sessionCount: sessions.length, latest: { title: latest.title, date: latest.date },
-    readiness: coach.readiness(sessions),
+    readiness,
     tracks,
     volume: coach.volumeReport(sessions, latest.date).map((r) => [nice(r[0]), ...r.slice(1)]),
     volumeEnd: latest.date,
