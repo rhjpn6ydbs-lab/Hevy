@@ -39,6 +39,8 @@ HEVY_CLIENT_ID=...  HEVY_CLIENT_SECRET=...  BASE_URL=https://your-domain  node s
 | `SESSION_SECRET` | Optional. Signs cookies and encrypts stored tokens. Derived from the client secret if unset |
 | `PORT` | Set by most hosts |
 
+If someone removes the app inside Hevy, an hourly check notices and deletes their data. The privacy notice is at `/privacy`.
+
 Tokens are encrypted at rest (AES-256-GCM). "Disconnect" on the page deletes everything stored for that user.
 
 ## Test

@@ -66,6 +66,7 @@
   .st.high { color: var(--rest); } .st.low { color: var(--watch); } .st.ok { color: var(--go); }
   .legend { color: var(--muted); font-size: 12px; margin-top: 10px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  a { color: var(--accent); }
   .tablewrap { overflow-x: auto; }
   @media (max-width: 560px) {
     th.hide, td.hide { display: none; }
@@ -111,6 +112,7 @@
       <li>Watches for signs of fatigue, like long lifting streaks or falling reps, and suggests rest days.</li>
       <li>Updates itself when you save a workout.</li>
       <li>You can disconnect and delete your data from this page at any time.</li>
+      <li>Your data is shown only to you and isn't sold or sent to any AI service. <a href="/privacy">Privacy notice</a></li>
     </ul>
     <p id="msg" class="err"></p>
     <a class="cta" href="/login">Connect with Hevy</a>
@@ -146,7 +148,7 @@
     </section>
   </div>
 
-  <footer id="foot">Read-only. Nothing is written to Hevy.</footer>
+  <footer id="foot">Read-only. Nothing is written to Hevy. <a href="/privacy">Privacy</a>. An independent companion app, not made or endorsed by Hevy.</footer>
 </main>
 <div class="toast" id="toast" hidden></div>
 <script src="/app.js"></script>

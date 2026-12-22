@@ -86,6 +86,12 @@ function withLock(key, fn) {
 const httpErr = (status, msg) => Object.assign(new Error(msg), { status });
 
 /* ---------- Hevy API ---------- */
+// The user removed the connection in Hevy: delete everything we hold for them.
+function purge(user) {
+  if (db.users[user.id] !== user) return;
+  delete db.users[user.id];
+  saveNow();
+}
 async function accessToken(user) {
   return withLock("tok:" + user.id, async () => {
     let t = dec(user.tokens);
@@ -96,7 +102,14 @@ async function accessToken(user) {
       body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: t.refresh_token, client_id: CLIENT_ID, client_secret: CLIENT_SECRET }),
     });
     if (!r.ok) {
-      if (r.status === 400 || r.status === 401) { user.needsReauth = true; saveNow(); throw httpErr(401, "reauth"); }
+      if (r.status === 400 || r.status === 401) {
+        const code = String((await r.json().catch(() => ({}))).error || "").slice(0, 40);
+        console.error("token refresh rejected", r.status, code);
+        // Only invalid_grant means this user's connection is gone. Anything else (say a
+        // wrong client secret) is our problem and must not delete anyone's data.
+        if (code === "invalid_grant") purge(user); else { user.needsReauth = true; save(); }
+        throw httpErr(401, "reauth");
+      }
       throw httpErr(502, "token refresh failed (" + r.status + ")");
     }
     const j = await r.json();
@@ -107,8 +120,12 @@ async function accessToken(user) {
   });
 }
 async function hevy(user, pathAndQuery) {
-  const tok = await accessToken(user);
-  const r = await fetch(API + pathAndQuery, { headers: { Authorization: "Bearer " + tok } });
+  const call = async () => fetch(API + pathAndQuery, { headers: { Authorization: "Bearer " + (await accessToken(user)) } });
+  let r = await call();
+  if (r.status === 401) { // revoked, or just a stale token: a forced refresh tells which
+    user.tokens = enc(Object.assign(dec(user.tokens), { expires_at: 0 }));
+    r = await call();
+  }
   if (r.status === 429) throw httpErr(429, "Hevy rate limit, try again in a minute");
   if (r.status === 401) { user.needsReauth = true; save(); throw httpErr(401, "reauth"); }
   if (!r.ok) throw httpErr(502, "Hevy API " + r.status);
@@ -185,6 +202,16 @@ async function syncUser(user, { full = false } = {}) {
     user.lastWorkoutAt = latest || null;
     save();
   });
+}
+
+async function checkConnections() {
+  for (const user of Object.values(db.users)) {
+    const cutoff = Date.now() - WINDOW_DAYS * 86400e3;
+    Object.entries(user.workouts || {}).forEach(([id, w]) => { if (Date.parse(w.start) < cutoff) delete user.workouts[id]; });
+    try { await hevy(user, "/workouts?page=1&pageSize=1"); }
+    catch (e) { if (e.status !== 401) console.error("connection check failed:", e.message); }
+  }
+  save();
 }
 
 /* ---------- coach glue ---------- */
@@ -271,6 +298,7 @@ function body(req, limit = 200000) {
 const json = (res, status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
 const redirect = (res, to) => { res.writeHead(302, { location: to }); res.end(); };
 const PAGE = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+const PRIVACY = fs.readFileSync(path.join(__dirname, "public", "privacy.html"));
 const APPJS = fs.readFileSync(path.join(__dirname, "public", "app.js"));
 const SEC_HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
@@ -319,6 +347,8 @@ async function route(req, res) {
   }
   if (p === "/" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PAGE); }
 
+  if (p === "/privacy" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PRIVACY); }
+
   if (p === "/login" && req.method === "GET") {
     if (!CLIENT_ID) { res.writeHead(500); return res.end("HEVY_CLIENT_ID is not set"); }
     const state = crypto.randomBytes(16).toString("hex");
@@ -359,7 +389,7 @@ async function route(req, res) {
     const age = Date.now() - (user.syncedAt || 0);
     if (!user.workouts || age > 120000 || url.searchParams.get("refresh") === "1") {
       try { await syncUser(user, { full: url.searchParams.get("refresh") === "1" && age > 30000 }); }
-      catch (e) { if (!user.workouts) throw e; console.error("sync failed:", e.message); }
+      catch (e) { if (e.status === 401 || !user.workouts) throw e; console.error("sync failed:", e.message); }
     }
     const st = buildState(user, unit, tz);
     return json(res, 200, Object.assign(st, {
@@ -415,5 +445,8 @@ const server = http.createServer((req, res) => {
 });
 if (require.main === module) {
   server.listen(PORT, () => console.log(`coach listening on ${PORT} (${BASE_URL})`));
+  const every = +env.CONNECTION_CHECK_MS || 3600e3;
+  setTimeout(checkConnections, Math.min(every, 30000)); // redeploys reset the timer, so check soon after start
+  setInterval(checkConnections, every);
 }
 module.exports = { server, buildState };

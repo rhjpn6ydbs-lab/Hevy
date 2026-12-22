@@ -49,6 +49,7 @@ function start(port) {
     if (u.pathname === "/api/token" && req.method === "POST") {
       const chunks = []; for await (const c of req) chunks.push(c);
       const f = new URLSearchParams(Buffer.concat(chunks).toString());
+      if (state.tokenError) return send(401, { error: state.tokenError });
       if (f.get("client_id") !== "cid" || f.get("client_secret") !== "sec") return send(401, { error: "invalid_client" });
       if (f.get("grant_type") === "authorization_code") { if (!state.codes[f.get("code")]) return send(400, { error: "invalid_grant" }); delete state.codes[f.get("code")]; }
       else if (f.get("grant_type") === "refresh_token") { if (!state.refresh[f.get("refresh_token")]) return send(400, { error: "invalid_grant" }); delete state.refresh[f.get("refresh_token")]; }

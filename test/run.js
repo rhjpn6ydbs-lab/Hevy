@@ -28,7 +28,7 @@ const ok = (m) => console.log("  ok  " + m);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "coach-"));
   const env = Object.assign({}, process.env, {
     PORT: SP, BASE_URL: BASE, HEVY_CLIENT_ID: "cid", HEVY_CLIENT_SECRET: "sec", DATA_DIR: dir,
-    HEVY_AUTH_URL: `http://localhost:${MP}/oauth/authorize`, HEVY_TOKEN_URL: `http://localhost:${MP}/api/token`, HEVY_API_BASE: `http://localhost:${MP}/v1`,
+    HEVY_AUTH_URL: `http://localhost:${MP}/oauth/authorize`, HEVY_TOKEN_URL: `http://localhost:${MP}/api/token`, HEVY_API_BASE: `http://localhost:${MP}/v1`, CONNECTION_CHECK_MS: "1000",
   });
   const proc = spawn("node", [path.join(__dirname, "..", "server.js")], { env, stdio: ["ignore", "pipe", "inherit"] });
   proc.stdout.on("data", () => {});
@@ -137,6 +137,17 @@ const ok = (m) => console.log("  ok  " + m);
     // disconnect
     r = await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } }); assert.equal(r.status, 200);
     r = await req("/api/state"); assert.equal(r.status, 401); ok("disconnect deletes the user and signs out");
+    r = await req("/privacy"); assert.equal(r.status, 200); assert((await r.text()).includes("Deleting your data")); ok("privacy notice serves");
+
+    // removed inside Hevy: data goes, but not because of a problem on our side
+    const signIn = async () => { const l = await req("/login"); const h = await fetch(l.headers.get("location"), { redirect: "manual" }); const c = new URL(h.headers.get("location")); await req(c.pathname + c.search); };
+    const stored = () => !!JSON.parse(fs.readFileSync(path.join(dir, "users.json"), "utf8")).users["user-1"];
+    const revoke = () => { mock.state.access = {}; mock.state.refresh = {}; };
+    mock.state.expiresIn = 3600; await signIn(); assert(stored());
+    mock.state.access = {}; assert.equal((await req("/api/state?tz=UTC")).status, 200); assert(stored()); ok("a stale access token is refreshed, data kept");
+    mock.state.tokenError = "invalid_client"; mock.state.access = {}; await sleep(2500); assert(stored()); ok("a wrong client secret deletes nothing");
+    mock.state.tokenError = null; await signIn(); revoke(); await sleep(2500);
+    assert(!stored()); assert.equal((await req("/api/state")).status, 401); ok("removing the app in Hevy deletes the data, with no page open");
   } catch (e) { failed = true; console.error("\nFAIL:", e.stack || e); }
   proc.kill(); mock.srv.close();
   process.exit(failed ? 1 : 0);

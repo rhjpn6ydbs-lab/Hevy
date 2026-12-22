@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy - Progression coach for Hevy</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --card: #ffffff; --ink: #14171c; --muted: #5d6673; --line: #e2e5ea;
+    --go: #1f7a4d; --go-bg: #e3f4ea; --watch: #8a5a00; --watch-bg: #fdf1d6;
+    --rest: #a32a2a; --rest-bg: #fbe4e4; --accent: #2457d6; --accent-bg: #e6edfc;
+    --band: rgba(36, 87, 214, .14); --bar: #2457d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --card: #171b22; --ink: #e9ecf1; --muted: #98a2b1; --line: #272d37;
+      --go: #6fd39b; --go-bg: #11291d; --watch: #f0c25a; --watch-bg: #2e2410;
+      --rest: #f08a8a; --rest-bg: #321616; --accent: #8fb0ff; --accent-bg: #16213b;
+      --band: rgba(143, 176, 255, .18); --bar: #8fb0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .04em; }
+  .badge.go { color: var(--go); background: var(--go-bg); }
+  .badge.watch { color: var(--watch); background: var(--watch-bg); }
+  .badge.rest { color: var(--rest); background: var(--rest-bg); }
+  .ready { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .ready .big { font-size: 28px; font-weight: 800; line-height: 1; }
+  .ready ul { margin: 6px 0 0; padding-left: 18px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px;
+    padding: 6px 12px; font: inherit; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .tab small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 8px 6px 0; }
+  td { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td.ex { font-weight: 600; }
+  .range { color: var(--muted); font-weight: 400; font-size: 12px; display: block; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .also { color: var(--muted); font-size: 13px; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-left: 6px;
+    color: var(--accent); background: var(--accent-bg); }
+  .chip.add_weight { color: var(--go); background: var(--go-bg); }
+  .chip.reduce_weight { color: var(--rest); background: var(--rest-bg); }
+  .why { color: var(--muted); font-size: 13px; }
+  .flags { list-style: none; margin: 0; padding: 0; }
+  .flags li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .flags li:first-child { border-top: 0; }
+  .kind { display: inline-block; min-width: 84px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .kind.regression { color: var(--rest); } .kind.skipped { color: var(--watch); } .kind.fewer_sets { color: var(--watch); }
+  .vol { display: grid; grid-template-columns: 96px 1fr 84px; gap: 6px 12px; align-items: center; font-size: 14px; }
+  .track { position: relative; height: 14px; background: var(--line); border-radius: 7px; overflow: hidden; }
+  .track .tband { position: absolute; top: 0; bottom: 0; background: var(--band); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); }
+  .track .fill { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 4px; background: var(--bar); }
+  .track .fill.high { background: var(--rest); } .track .fill.low { background: var(--watch); }
+  .st { font-size: 12px; font-weight: 700; text-align: right; }
+  .st.high { color: var(--rest); } .st.low { color: var(--watch); } .st.ok { color: var(--go); }
+  .legend { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  a { color: var(--accent); }
+  .tablewrap { overflow-x: auto; }
+  @media (max-width: 560px) {
+    th.hide, td.hide { display: none; }
+    .vol { grid-template-columns: 80px 1fr 64px; }
+    .chip { display: table; margin: 3px 0 0; }
+    .num { white-space: normal; }
+  }
+
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
+  header h1 { flex:1; min-width:200px; }
+  .who { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+  .who img { width:24px; height:24px; border-radius:50%; }
+  button.ghost { border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:8px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  button.ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; background:transparent; color:var(--muted); padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--accent-bg); color:var(--accent); font-weight:700; }
+  .cta { display:inline-block; background:var(--accent); color:#fff; padding:10px 18px; border-radius:10px; font-weight:700; text-decoration:none; border:0; font-size:15px; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { .cta { color:#0e1116; } }
+  .edit { border:0; background:transparent; padding:0; font:inherit; color:var(--muted); font-size:12px; text-decoration:underline dotted; cursor:pointer; }
+  .edit:hover { color:var(--accent); }
+  .edit-in { width:64px; font:inherit; font-size:12px; padding:1px 4px; border:1px solid var(--accent); border-radius:4px; background:var(--card); color:var(--ink); }
+  .meta { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--accent); color:#fff; padding:8px 16px; border-radius:10px; font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
+  @media (prefers-color-scheme: dark) { .toast { color:#0e1116; } }
+  .err { color:var(--rest); }
+  ul.plain { padding-left:18px; margin:8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Privacy notice</h1></header>
+  <p class="sub">Progression coach for Hevy. Last updated December 21, 2026. <a href="/">Back to the app</a></p>
+  <section class="card">
+    <h2>What this app is for</h2>
+    <p>It reads your Hevy training log to show you next-session targets, rest-day suggestions and weekly sets per muscle. It is an independent app, not made or endorsed by Hevy. It never writes to your Hevy account.</p>
+    <h2>What it stores</h2>
+    <ul class="plain">
+      <li>Your Hevy user ID, username and profile picture address.</li>
+      <li>Your workouts from the last 90 days: names, dates, exercises, weights and reps.</li>
+      <li>Your exercise list and the rep ranges in your routines.</li>
+      <li>Your settings in this app (units, rep ranges, weight jumps).</li>
+      <li>The keys Hevy issues so the app can read your account. These are stored encrypted.</li>
+    </ul>
+    <p>It asks Hevy only for permission to read workouts, routines and exercises.</p>
+    <h2>Cookies</h2>
+    <p>Two, both needed for sign-in: one keeps you signed in for 30 days, one lasts 10 minutes while you connect. No advertising or analytics cookies.</p>
+    <h2>Who sees it</h2>
+    <p>Your data is shown only to you. It is not sold, not used for advertising, not combined with other people's data and not sent to any AI service. The app runs on Railway, a hosting company that stores the data for it and may log technical details such as IP addresses.</p>
+    <h2>Why it is allowed to</h2>
+    <p>You give permission when you connect on Hevy's screen, and you can withdraw it at any time.</p>
+    <h2>Deleting your data</h2>
+    <ul class="plain">
+      <li><strong>Disconnect</strong> in this app deletes everything stored about you straight away.</li>
+      <li>Removing the app in Hevy (profile settings, "Apps and AI plugins") stops its access at once. The app checks about once an hour and then deletes your data.</li>
+      <li>Workouts older than 90 days are removed.</li>
+    </ul>
+    <h2>Questions and your rights</h2>
+    <p>You can ask to see, correct or delete your data. Contact the developer through <a href="https://github.com/rhjpn6ydbs-lab/Hevy/issues">the project's issue page</a>. That page is public, so don't post personal data there. You can also complain to your local data protection authority.</p>
+  </section>
+</main>
+</body>
+</html>
