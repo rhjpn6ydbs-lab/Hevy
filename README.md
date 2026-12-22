@@ -1,4 +1,4 @@
-# Progression coach for Hevy
+# Next Rep
 
 Read-only companion app for [Hevy](https://www.hevyapp.com). It reads your recent workouts and tells you what to lift next time.
 

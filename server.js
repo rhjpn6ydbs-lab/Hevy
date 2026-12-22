@@ -1,5 +1,5 @@
 "use strict";
-/* Progression coach for Hevy: OAuth sign-in, Hevy sync, webhook, coach API. No dependencies. */
+/* Next Rep, a progression coach for Hevy: OAuth sign-in, Hevy sync, webhook, coach API. No dependencies. */
 const http = require("http");
 const crypto = require("crypto");
 const fs = require("fs");

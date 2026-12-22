@@ -36,7 +36,7 @@ const ok = (m) => console.log("  ok  " + m);
   let failed = false;
   try {
     // page + auth gate
-    let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("Progression coach")); ok("page serves");
+    let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("<h1>Next Rep</h1>")); ok("page serves");
     assert((await (await req("/")).text()).includes("what it can't know")); ok("page explains its limits");
     r = await req("/app.js"); assert.equal(r.status, 200); ok("app.js serves");
     r = await req("/api/state"); assert.equal(r.status, 401); ok("state needs sign-in");
