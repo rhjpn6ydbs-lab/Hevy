@@ -1,0 +1,67 @@
+{
+ "muscles": {
+  "Incline Bench Press (Dumbbell)": [
+   [
+    "chest"
+   ],
+   [
+    "front delts",
+    "triceps"
+   ]
+  ],
+  "Lat Pulldown (Cable)": [
+   [
+    "lats"
+   ],
+   [
+    "biceps"
+   ]
+  ],
+  "Squat (Barbell)": [
+   [
+    "quads"
+   ],
+   [
+    "glutes"
+   ]
+  ],
+  "Romanian Deadlift (Barbell)": [
+   [
+    "hamstrings"
+   ],
+   [
+    "glutes"
+   ]
+  ],
+  "Shoulder Press (Dumbbell)": [
+   [
+    "front delts"
+   ],
+   [
+    "triceps"
+   ]
+  ],
+  "Triceps Pushdown": [
+   [
+    "triceps"
+   ],
+   []
+  ],
+  "Bicep Curl (Dumbbell)": [
+   [
+    "biceps"
+   ],
+   [
+    "forearms"
+   ]
+  ],
+  "Leg Press (Machine)": [
+   [
+    "quads"
+   ],
+   [
+    "glutes"
+   ]
+  ]
+ }
+}

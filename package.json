@@ -1,0 +1,9 @@
+{
+  "name": "hevy-progression-coach",
+  "version": "1.0.0",
+  "description": "Read-only double-progression coach for Hevy: next-session targets, recovery flags and weekly volume.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/run.js" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

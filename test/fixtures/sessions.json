@@ -1,0 +1,286 @@
+[
+ {
+  "date": "2026-01-01",
+  "title": "CT",
+  "lifts": {
+   "Incline Bench Press (Dumbbell)": [
+    [
+     65,
+     7
+    ],
+    [
+     65,
+     7
+    ],
+    [
+     65,
+     6
+    ]
+   ],
+   "Triceps Pushdown": [
+    [
+     50,
+     7
+    ],
+    [
+     50,
+     7
+    ],
+    [
+     50,
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-02",
+  "title": "Back",
+  "lifts": {
+   "Lat Pulldown (Cable)": [
+    [
+     120,
+     7
+    ],
+    [
+     120,
+     7
+    ],
+    [
+     120,
+     6
+    ]
+   ],
+   "Bicep Curl (Dumbbell)": [
+    [
+     30,
+     7
+    ],
+    [
+     30,
+     7
+    ],
+    [
+     30,
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-03",
+  "title": "Legs",
+  "lifts": {
+   "Squat (Barbell)": [
+    [
+     185,
+     7
+    ],
+    [
+     185,
+     7
+    ],
+    [
+     185,
+     6
+    ]
+   ],
+   "Leg Press (Machine)": [
+    [
+     270,
+     7
+    ],
+    [
+     270,
+     7
+    ],
+    [
+     270,
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-04",
+  "title": "Hinge",
+  "lifts": {
+   "Romanian Deadlift (Barbell)": [
+    [
+     155,
+     7
+    ],
+    [
+     155,
+     7
+    ],
+    [
+     155,
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-05",
+  "title": "Shoulders",
+  "lifts": {
+   "Shoulder Press (Dumbbell)": [
+    [
+     45,
+     7
+    ],
+    [
+     45,
+     7
+    ],
+    [
+     45,
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-06",
+  "title": "CT",
+  "lifts": {
+   "Incline Bench Press (Dumbbell)": [
+    [
+     65,
+     8
+    ],
+    [
+     65,
+     8
+    ],
+    [
+     65,
+     7
+    ]
+   ],
+   "Triceps Pushdown": [
+    [
+     50,
+     8
+    ],
+    [
+     50,
+     8
+    ],
+    [
+     50,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-07",
+  "title": "Back",
+  "lifts": {
+   "Lat Pulldown (Cable)": [
+    [
+     120,
+     8
+    ],
+    [
+     120,
+     8
+    ],
+    [
+     120,
+     7
+    ]
+   ],
+   "Bicep Curl (Dumbbell)": [
+    [
+     30,
+     8
+    ],
+    [
+     30,
+     8
+    ],
+    [
+     30,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-08",
+  "title": "Legs",
+  "lifts": {
+   "Squat (Barbell)": [
+    [
+     185,
+     8
+    ],
+    [
+     185,
+     8
+    ],
+    [
+     185,
+     7
+    ]
+   ],
+   "Leg Press (Machine)": [
+    [
+     270,
+     8
+    ],
+    [
+     270,
+     8
+    ],
+    [
+     270,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-09",
+  "title": "Hinge",
+  "lifts": {
+   "Romanian Deadlift (Barbell)": [
+    [
+     155,
+     8
+    ],
+    [
+     155,
+     8
+    ],
+    [
+     155,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "date": "2026-01-10",
+  "title": "Shoulders",
+  "lifts": {
+   "Shoulder Press (Dumbbell)": [
+    [
+     45,
+     8
+    ],
+    [
+     45,
+     8
+    ],
+    [
+     45,
+     7
+    ]
+   ]
+  }
+ }
+]

@@ -1,0 +1,134 @@
+"use strict";
+const { spawn } = require("child_process");
+const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { start } = require("./mock-hevy.js");
+const assert = require("assert");
+
+const MP = 4310, SP = 4311, BASE = "http://localhost:" + SP;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let cookie = {};
+const cj = () => Object.entries(cookie).map(([k, v]) => k + "=" + v).join("; ");
+function absorb(res) {
+  (res.headers.getSetCookie() || []).forEach((c) => {
+    const [kv] = c.split(";"); const i = kv.indexOf("="); const k = kv.slice(0, i), v = kv.slice(i + 1);
+    if (/Max-Age=0/.test(c)) delete cookie[k]; else cookie[k] = v;
+  });
+}
+async function req(p, o = {}) {
+  const res = await fetch(BASE + p, Object.assign({ redirect: "manual" }, o, { headers: Object.assign({ cookie: cj() }, o.headers) }));
+  absorb(res); return res;
+}
+const ok = (m) => console.log("  ok  " + m);
+
+(async () => {
+  const mock = await start(MP);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "coach-"));
+  const env = Object.assign({}, process.env, {
+    PORT: SP, BASE_URL: BASE, HEVY_CLIENT_ID: "cid", HEVY_CLIENT_SECRET: "sec", DATA_DIR: dir,
+    HEVY_AUTH_URL: `http://localhost:${MP}/oauth/authorize`, HEVY_TOKEN_URL: `http://localhost:${MP}/api/token`, HEVY_API_BASE: `http://localhost:${MP}/v1`,
+  });
+  const proc = spawn("node", [path.join(__dirname, "..", "server.js")], { env, stdio: ["ignore", "pipe", "inherit"] });
+  proc.stdout.on("data", () => {});
+  await sleep(700);
+  let failed = false;
+  try {
+    // page + auth gate
+    let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("Progression coach")); ok("page serves");
+    r = await req("/app.js"); assert.equal(r.status, 200); ok("app.js serves");
+    r = await req("/api/state"); assert.equal(r.status, 401); ok("state needs sign-in");
+
+    // sign in
+    r = await req("/login"); assert.equal(r.status, 302);
+    const authUrl = new URL(r.headers.get("location"));
+    assert.equal(authUrl.searchParams.get("client_id"), "cid");
+    assert.equal(authUrl.searchParams.get("redirect_uri"), BASE + "/oauth/callback");
+    assert(authUrl.searchParams.get("state").length >= 16); ok("login redirect has client_id, redirect_uri, state");
+    const hop = await fetch(authUrl, { redirect: "manual" });
+    const cb = new URL(hop.headers.get("location"));
+    // wrong state is rejected
+    const bad = await req(cb.pathname + "?code=" + cb.searchParams.get("code") + "&state=nope");
+    assert.equal(bad.headers.get("location"), "/?msg=state"); ok("bad state rejected");
+    // (state cookie was consumed; log in again)
+    r = await req("/login"); const a2 = new URL(r.headers.get("location"));
+    const hop2 = await fetch(a2, { redirect: "manual" }); const cb2 = new URL(hop2.headers.get("location"));
+    r = await req(cb2.pathname + cb2.search); assert.equal(r.headers.get("location"), "/"); assert(cookie.sid); ok("callback exchanges code and sets session");
+    // declined
+    r = await req("/login"); r = await req("/oauth/callback?error=access_denied&state=x"); assert.equal(r.headers.get("location"), "/?msg=declined"); ok("decline handled");
+
+    // state
+    r = await req("/api/state?tz=America/Detroit"); assert.equal(r.status, 200);
+    let s = await r.json();
+    assert(s.tracks.length >= 5, "tracks: " + s.tracks.map((t) => t.title)); assert(!s.tracks.some((t) => t.title === "Dodge Park"));
+    assert(s.readiness && s.volume.length); assert.equal(s.user.username, "test_lifter");
+    const ct = s.tracks.find((t) => t.title === "CT");
+    const inc = ct.targets.find((t) => t.exercise.startsWith("Incline"));
+    assert(inc.groups[0].target.length >= 1);
+    ok("state: " + s.tracks.map((t) => t.title).join(",") + " | readiness " + s.readiness.call + " | streak " + s.readiness.streak);
+    console.log("      CT incline:", JSON.stringify(inc.groups.map((g) => [g.last_weight, g.last, "->", g.weight, g.target, g.action])), "range", inc.range);
+    assert(s.volume.some((v) => v[0] === "chest"));
+
+    // range override
+    r = await req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify({ range: { track: "CT", exercise: inc.exercise, lo: 6, hi: 8 } }) });
+    assert.equal(r.status, 200);
+    s = await (await req("/api/state?tz=America/Detroit")).json();
+    assert.deepEqual(s.tracks.find((t) => t.title === "CT").targets.find((t) => t.exercise === inc.exercise).range, [6, 8]); ok("range override applies");
+    r = await req("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); assert.equal(r.status, 403); ok("settings POST needs the header");
+    r = await req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify({ range: { track: "CT", exercise: "x", lo: 9, hi: 3 } }) }); assert.equal(r.status, 400); ok("bad range rejected");
+    // units
+    await req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify({ unit: "kg" }) });
+    s = await (await req("/api/state?tz=America/Detroit")).json(); assert.equal(s.unit, "kg");
+    const w65 = s.tracks.find((t) => t.title === "CT").targets.find((t) => t.exercise.startsWith("Incline")).groups[0].last_weight;
+    assert(Math.abs(w65 - 29.5) < 0.6, "65 lb ~ 29.5 kg, got " + w65); ok("kg mode converts (65 lb -> " + w65 + " kg)");
+    await req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify({ unit: "lb" }) });
+
+    // a custom jump belongs to the unit it was typed in
+    const set = (body) => req("/api/settings", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "coach" }, body: JSON.stringify(body) });
+    const jumpNow = async () => (await (await req("/api/state?tz=America/Detroit")).json()).tracks.find((t) => t.title === "CT").targets.find((t) => t.exercise === inc.exercise).jump;
+    await set({ jump: { exercise: inc.exercise, value: 10 } }); assert.equal(await jumpNow(), 10);
+    await set({ unit: "kg" }); assert.equal(await jumpNow(), 2.5, "a 10 lb jump must not turn into 10 kg");
+    await set({ unit: "lb" }); assert.equal(await jumpNow(), 10);
+    await set({ jump: { exercise: inc.exercise, value: null } }); assert.equal(await jumpNow(), 5); ok("custom jump stays with its unit");
+
+    // webhook
+    const before = (await (await req("/api/state?tz=America/Detroit")).json()).lastWorkoutAt;
+    const newW = { id: "WNEW", title: "CT", routine_id: null, start_time: new Date().toISOString(), exercises: [{ index: 0, title: "Incline Bench Press (Dumbbell)", exercise_template_id: mock.tid["Incline Bench Press (Dumbbell)"], sets: [0, 1, 2].map((j) => ({ index: j, type: "normal", weight_kg: 65 / 2.2046226, reps: 8 })) }] };
+    mock.workouts.push(newW);
+    const payload = JSON.stringify({ type: "workout.created", workoutId: "WNEW", userId: "user-1" });
+    r = await fetch(BASE + "/hevy-webhook", { method: "POST", body: payload, headers: { "hevy-signature": "sha256=" + crypto.createHmac("sha256", "wrong").update(payload).digest("hex") } });
+    assert.equal(r.status, 401); ok("webhook with a bad signature rejected");
+    const t0 = Date.now();
+    r = await fetch(BASE + "/hevy-webhook", { method: "POST", body: payload, headers: { "hevy-signature": "sha256=" + crypto.createHmac("sha256", "sec").update(payload).digest("hex") } });
+    assert.equal(r.status, 200); assert(Date.now() - t0 < 1000); ok("webhook accepted in " + (Date.now() - t0) + " ms");
+    await sleep(400);
+    s = await (await req("/api/state?tz=America/Detroit")).json();
+    assert(s.lastWorkoutAt > before, "lastWorkoutAt moved"); assert(s.webhookAt);
+    const inc2 = s.tracks.find((t) => t.title === "CT").targets.find((t) => t.exercise.startsWith("Incline"));
+    assert.equal(inc2.groups[0].last_weight, 65); assert.deepEqual(inc2.groups[0].last, [8, 8, 8]);
+    assert.equal(inc2.groups[0].action, "add_weight"); ok("new workout arrives via webhook, incline 65x8,8,8 -> " + inc2.groups[0].weight + " " + JSON.stringify(inc2.groups[0].target));
+
+    // token refresh (single-use refresh tokens)
+    mock.state.expiresIn = 1; const kick = await req("/login"); await req("/api/state"); // no-op, keeps flow simple
+    const dbBefore = fs.readFileSync(path.join(dir, "users.json"), "utf8");
+    assert(!dbBefore.includes("Bearer") && !/A[0-9a-f]{16}/.test(dbBefore.replace(/[A-Za-z0-9+/=]{40,}/g, "")), "tokens are not stored in plain text"); ok("tokens stored encrypted");
+    // force expiry by re-signing in with a 1s token
+    r = await req("/login"); const a3 = new URL(r.headers.get("location")); const h3 = await fetch(a3, { redirect: "manual" }); const c3 = new URL(h3.headers.get("location"));
+    await req(c3.pathname + c3.search);
+    await sleep(2200);
+    const logBefore = mock.state.log.filter((x) => x === "POST /api/token").length;
+    s = await (await req("/api/state?tz=America/Detroit&refresh=1")).json(); assert(s.tracks);
+    const refreshes = mock.state.log.filter((x) => x === "POST /api/token").length - logBefore; assert(refreshes >= 1);
+    ok("expired token refreshed (" + refreshes + " refresh call), state still loads");
+    await sleep(2200);
+    const rs = await Promise.all([req("/api/state?tz=UTC"), req("/api/state?tz=UTC"), req("/api/state?tz=UTC&refresh=1")]);
+    assert(rs.every((x) => x.status === 200), "concurrent requests: " + rs.map((x) => x.status)); ok("concurrent requests share one refresh (no double use of the refresh token)");
+
+    // disconnect
+    r = await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } }); assert.equal(r.status, 200);
+    r = await req("/api/state"); assert.equal(r.status, 401); ok("disconnect deletes the user and signs out");
+  } catch (e) { failed = true; console.error("\nFAIL:", e.stack || e); }
+  proc.kill(); mock.srv.close();
+  process.exit(failed ? 1 : 0);
+})();
