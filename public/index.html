@@ -86,11 +86,14 @@
   .next .weight { font-size: 28px; font-weight: 800; margin-right: 6px; }
   .rep { min-width: 34px; text-align: center; background: var(--soft); border-radius: 8px; padding: 3px 6px; font-weight: 700; }
   .next.also .weight { font-size: 18px; }
-  .last, .meta { color: var(--muted); font-size: 13px; }
-  .meta { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
-  .lift { display: flex; flex-direction: column; }
-  .lift .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; }
-  .lift .last:last-of-type { margin-bottom: 12px; }
+  .last { color: var(--muted); font-size: 13px; }
+  .adjust { background: var(--soft); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+  .adjust summary { font-weight: 700; cursor: pointer; }
+  .adjust .note { margin: 8px 0; }
+  .adjust ul { list-style: none; margin: 0; padding: 0; }
+  .adjust li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .adjust li > :first-child { flex: 1 1 180px; color: var(--ink); }
+  .adjust .edit { background: var(--card); }
   .edit { border: 0; background: var(--soft); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-size: 13px; }
   .edit:hover { color: var(--accent); }
   .edit-in { width: 72px; font: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); }
@@ -129,9 +132,9 @@
     .next .weight { flex-basis: 100%; font-size: 22px; margin: 0; }
     .next.also .weight { font-size: 15px; }
     .rep { min-width: 24px; padding: 1px 4px; font-size: 13px; border-radius: 6px; }
-    .last, .meta { font-size: 12px; }
-    .meta { padding-top: 8px; }
-    .edit { font-size: 12px; padding: 2px 6px; }
+    .last { font-size: 12px; }
+    .adjust li > :first-child { flex-basis: 100%; }
+    .edit { padding: 4px 10px; }
     .row { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; }
     .row > :first-child { font-weight: 700; }
     .row .st { grid-row: 2; text-align: left; font-size: 12px; }
@@ -173,8 +176,13 @@
     <section class="card" aria-labelledby="h-next">
       <h2 id="h-next">Your next session</h2>
       <div class="tabs" role="tablist" id="tabs"></div>
+      <details class="adjust">
+        <summary>Rep ranges and weight increments</summary>
+        <p class="note">The weight increment is how much gets added once every set reaches the top of the range. Tap a number to change it; clear the box to reset.</p>
+        <ul id="adjust-list"></ul>
+      </details>
       <div class="lifts" id="rows"></div>
-      <p class="note">Shows the routine folder you trained from last. Workouts are grouped by routine. Tap a range or jump size to change it; clear the box to reset.</p>
+      <p class="note">Shows the routine folder you trained from last. Workouts are grouped by routine.</p>
     </section>
 
     <section class="card" aria-labelledby="h-flags">

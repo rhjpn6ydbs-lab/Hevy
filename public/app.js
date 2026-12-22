@@ -97,11 +97,13 @@
       const warm = t.warmups.length ? '<div class="last">Warm-up ' + t.warmups.map((w) => w[0] + " \u00d7 " + w[1]).join(", ") + "</div>" : "";
       return '<article class="lift"><div class="lift-top"><h3>' + esc(t.exercise) + "</h3>" +
         '<span class="chip ' + prim.action + '">' + ACTION[prim.action] + "</span></div>" +
-        next(prim, "") + others.map((g) => next(g, " also")).join("") + warm +
-        '<div class="meta"><span>Reps ' + edit("range", t.exercise, t.range[0] + "-" + t.range[1]) + "</span>" +
-        "<span>Jump " + edit("jump", t.exercise, t.jump + " " + u) + "</span></div></article>";
+        next(prim, "") + others.map((g) => next(g, " also")).join("") + warm + "</article>";
     }).join("");
-    $("rows").querySelectorAll(".edit").forEach((b) => b.addEventListener("click", () => startEdit(b, track)));
+    $("adjust-list").innerHTML = track.targets.map((t) =>
+      "<li><span>" + esc(t.exercise) + "</span>" +
+      "<span>Reps " + edit("range", t.exercise, t.range[0] + "-" + t.range[1]) + "</span>" +
+      "<span>Weight increment " + edit("jump", t.exercise, t.jump + " " + u) + "</span></li>").join("");
+    $("adjust-list").querySelectorAll(".edit").forEach((b) => b.addEventListener("click", () => startEdit(b, track)));
   }
 
   function startEdit(btn, track) {
@@ -110,7 +112,7 @@
     const input = document.createElement("input");
     input.className = "edit-in";
     input.value = isRange ? t.range[0] + "-" + t.range[1] : String(t.jump);
-    input.setAttribute("aria-label", isRange ? "Rep range, like 6-8" : "Weight jump");
+    input.setAttribute("aria-label", isRange ? "Rep range, like 6-8" : "Weight increment");
     btn.replaceWith(input); input.focus(); input.select();
     let done = false;
     const finish = async (commit) => {
