@@ -284,7 +284,7 @@ function buildState(user, unit, tz) {
     const t = byTitle[ex];
     return t ? [t.p ? [t.p] : [], t.s || []] : [[], []];
   };
-  const coach = makeCoach({ rangeFor, jumpFor, musclesFor, targets: TARGETS });
+  const coach = makeCoach({ rangeFor, jumpFor, musclesFor, targets: TARGETS, unit });
 
   // "Current folder" = the folder of the routine behind the latest lifting workout.
   // Workouts are matched to routines by id, falling back to the name.

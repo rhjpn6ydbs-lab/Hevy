@@ -87,6 +87,10 @@
   .lift { border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
   .lift-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .lift h3 { margin: 0; font-size: 15px; }
+  .lift.down { border-color: var(--rest); } .lift.stalled { border-color: var(--watch); }
+  .slip { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--watch); }
+  .lift.down .slip { color: var(--rest); }
+  .tab small.slip { margin: 0; font-weight: 700; color: var(--watch); }
   .chip { white-space: nowrap; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: var(--accent); background: var(--accent-bg); }
   .chip.add_weight { color: var(--go); background: var(--go-bg); }
   .chip.reduce_weight { color: var(--rest); background: var(--rest-bg); }
@@ -240,6 +244,8 @@
     <summary>How it works, and what it can't know</summary>
     <h3>Next weights and reps</h3>
     <p>Stay at a weight and add reps until every set reaches the top of your rep range, then add weight and start again at the bottom. If most sets fall 3 or more reps short, it suggests going lighter and starting again at the bottom. The range comes from your Hevy routine, or 8 to 12 if there isn't one. The tabs show workouts from the folder of your latest routine, starting with the one you did longest ago.</p>
+    <h3>Stalled and down</h3>
+    <p>A lift is marked "down" if the weight or number of sets dropped since last time, or you did 2 or more fewer reps at the same weight. It is marked "stalled" after 3 sessions at the same weight with no extra reps or sets.</p>
     <h3>Rest days</h3>
     <p>It looks at how many days in a row you've lifted, lifts where your average reps fell 20% or more at the same weight, and lifts you skipped or cut short. It takes a strong signal before it suggests rest, and after a full day off it says you're fine to train.</p>
     <h3>Weekly sets</h3>

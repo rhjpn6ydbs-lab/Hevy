@@ -39,6 +39,7 @@ const ok = (m) => console.log("  ok  " + m);
     let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("<h1>Next Rep</h1>")); ok("page serves");
     assert((await (await req("/")).text()).includes("what it can't know")); ok("page explains its limits");
     r = await req("/app.js"); assert.equal(r.status, 200); ok("app.js serves");
+    new (require("vm").Script)(require("fs").readFileSync(require("path").join(__dirname, "..", "public", "app.js"), "utf8")); ok("app.js has no syntax errors");
     r = await req("/space-grotesk.woff2"); assert.equal(r.status, 200); assert.equal(Buffer.from(await r.arrayBuffer()).toString("latin1", 0, 4), "wOF2"); ok("font serves from our own domain");
     r = await req("/api/state"); assert.equal(r.status, 401); ok("state needs sign-in");
 
@@ -91,6 +92,14 @@ const ok = (m) => console.log("  ok  " + m);
     assert.deepEqual([st(["2026-03-01"]), st(["2026-02-01", "2026-03-01"])], ["early", "low"]); ok("under a week of history is not called below range");
     for (const f of ["/apple-touch-icon.png", "/og.png"]) { r = await req(f); assert.equal(r.status, 200); assert.equal(Buffer.from(await r.arrayBuffer()).toString("latin1", 1, 4), "PNG"); }
     assert((await (await req("/")).text()).includes('content="' + BASE + '/og.png"')); ok("home screen icon and link preview are served");
+    const c6 = require("../lib/coach.js").makeCoach({ targets: {}, rangeFor: () => [8, 12], jumpFor: () => 5 });
+    const prog = (...logs) => (c6.nextTargets(logs.map((sets, i) => ({ date: "2026-03-0" + (i + 1), title: "A", lifts: { Curl: sets } })), "A")[0].progress || {}).kind;
+    const s3 = (w, a, b, c) => [[w, a], [w, b], [w, c]];
+    assert.deepEqual([
+      prog(s3(70, 9, 9, 9), s3(65, 12, 12, 12)), prog(s3(70, 9, 9, 9), s3(70, 9, 8, 8)), prog(s3(70, 9, 9, 9), [[70, 9], [70, 9]]),
+      prog(s3(70, 9, 9, 9), s3(70, 9, 9, 9), s3(70, 9, 9, 8)),
+      prog(s3(70, 9, 9, 9), s3(70, 9, 9, 9)), prog(s3(70, 9, 9, 9), s3(70, 9, 9, 9), s3(70, 10, 9, 9)), prog(s3(70, 12, 12, 12), s3(75, 8, 8, 8)),
+    ], ["down", "down", "down", "stalled", undefined, undefined, undefined]); ok("lifts that dropped or stalled are called out, progress is not");
     r = await req("/favicon.svg"); assert.equal(r.status, 200); ok("favicon serves");
 
     // going lighter restarts at the bottom of the range, not the top

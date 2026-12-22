@@ -76,11 +76,16 @@
       stat(S.sessionCount, "workout" + (S.sessionCount === 1 ? "" : "s") + " in " + S.windowDays + " days") + "</div>";
   }
 
+  function flagged(t) {
+    const n = t.targets.filter((x) => x.progress).length;
+    return n ? '<small class="slip">' + n + " to check</small>" : "";
+  }
+
   function renderTabs() {
     const list = visible(), hidden = S.tracks.filter((t) => !t.inFolder).length;
     $("tabs").innerHTML = list.map((t, i) =>
       '<button class="tab" role="tab" aria-selected="' + (t.title === current) + '" data-t="' + esc(t.title) + '">' + esc(t.title) +
-      "<small>" + nice(t.lastDate) + (i === 0 && list.length > 1 ? " \u00b7 longest ago" : "") + "</small></button>").join("") +
+      "<small>" + nice(t.lastDate) + (i === 0 && list.length > 1 ? " \u00b7 longest ago" : "") + "</small>" + flagged(t) + "</button>").join("") +
       (hidden ? '<button class="ghost" id="b-all">' + (showAll ? "Current folder only" : "Show all (" + hidden + " more)") + "</button>" : "");
     if (hidden) $("b-all").addEventListener("click", () => { showAll = !showAll; renderTrack(); });
     $("tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { current = b.dataset.t; renderTrack(); }));
@@ -95,8 +100,10 @@
     $("rows").innerHTML = track.targets.map((t) => {
       const prim = t.groups.find((g) => g.primary), others = t.groups.filter((g) => !g.primary);
       const warm = t.warmups.length ? '<div class="last">Warm-up ' + t.warmups.map((w) => w[0] + " \u00d7 " + w[1]).join(", ") + "</div>" : "";
-      return '<article class="lift"><div class="lift-top"><h3>' + esc(t.exercise) + "</h3>" +
+      const p = t.progress;
+      return '<article class="lift' + (p ? " " + p.kind : "") + '"><div class="lift-top"><h3>' + esc(t.exercise) + "</h3>" +
         '<span class="chip ' + prim.action + '">' + ACTION[prim.action] + "</span></div>" +
+        (p ? '<p class="slip">' + (p.kind === "down" ? "\u2193 " : "\u2192 ") + esc(p.text) + "</p>" : "") +
         next(prim, "") + others.map((g) => next(g, " also")).join("") + warm + "</article>";
     }).join("");
     $("adjust-list").innerHTML = track.targets.map((t) =>
@@ -142,9 +149,13 @@
 
   function renderFlags(track) {
     $("flag-for").textContent = track.title + " on " + nice(track.lastDate) + (track.first ? "" : ", compared with the time before");
-    const LABEL = { regression: "Reps dropped", skipped: "Skipped", fewer_sets: "Fewer sets" };
-    $("flags").innerHTML = track.flags.length
-      ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192").replace(/\d{4}-\d{2}-\d{2}/g, nice)) + "</li>").join("")
+    const LABEL = { regression: "Reps dropped", skipped: "Skipped", fewer_sets: "Fewer sets", down: "Went down" };
+    // lifts marked "down" on the cards belong here too, unless a flag already names them
+    const named = track.flags.map((f) => f[1]);
+    const flags = track.flags.concat(track.targets.filter((t) => t.progress && t.progress.kind === "down" && !named.includes(t.exercise))
+      .map((t) => ["down", t.exercise, t.progress.text]));
+    $("flags").innerHTML = flags.length
+      ? flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192").replace(/\d{4}-\d{2}-\d{2}/g, nice)) + "</li>").join("")
       : '<li class="clear">' + (track.first ? "First one logged, so there is nothing to compare yet." : "Nothing to flag.") + "</li>";
   }
 
