@@ -158,12 +158,13 @@ async function syncUser(user, { full = false } = {}) {
       }
       user.templates = tpl; user.templatesAt = now;
     }
-    // routines (rep ranges)
-    if (!user.routineRanges || now - (user.routinesAt || 0) > 6 * 3600e3) {
-      const rr = {};
+    // routines (rep ranges and which folder each is in)
+    if (full || !user.routineRanges || !user.routines || now - (user.routinesAt || 0) > 6 * 3600e3) {
+      const rr = {}, list = [];
       for (let page = 1; page <= 10; page++) {
         const j = await hevy(user, `/routines?page=${page}&pageSize=10`);
         firstArray(j, "routines").forEach((r) => {
+          list.push({ id: r.id, title: r.title, folder: r.folder_id == null ? null : r.folder_id });
           (r.exercises || []).forEach((e) => {
             const rs = (e.sets || []).map((s) => s.rep_range).filter((x) => x && x.start > 0 && x.end > 0);
             if (rs.length && rs.every((x) => x.start === rs[0].start && x.end === rs[0].end)) {
@@ -173,7 +174,7 @@ async function syncUser(user, { full = false } = {}) {
         });
         if (page >= (j.page_count || 1)) break;
       }
-      user.routineRanges = rr; user.routinesAt = now;
+      user.routineRanges = rr; user.routines = list; user.routinesAt = now;
     }
     // workouts
     const cutoff = now - WINDOW_DAYS * 86400e3;
@@ -244,7 +245,7 @@ function buildState(user, unit, tz) {
       const sets = e.s.filter((s) => s[0] !== "w").map((s) => [conv(s[1]), s[2]]);
       if (sets.length) lifts[e.n] = (lifts[e.n] || []).concat(sets);
     });
-    if (Object.keys(lifts).length) sessions.push({ date: fmt.format(new Date(w.start)), title: w.title, lifts });
+    if (Object.keys(lifts).length) sessions.push({ date: fmt.format(new Date(w.start)), title: w.title, routine: w.routine, lifts });
   });
   if (!sessions.length) return { empty: true, unit };
 
@@ -265,10 +266,20 @@ function buildState(user, unit, tz) {
   };
   const coach = makeCoach({ rangeFor, jumpFor, musclesFor, targets: TARGETS });
 
+  // "Current folder" = the folder of the routine behind the latest lifting workout.
+  // Workouts are matched to routines by id, falling back to the name.
+  const routines = user.routines || [];
+  const routinesFor = (s) => {
+    const byId = routines.filter((r) => r.id === s.routine);
+    return byId.length ? byId : routines.filter((r) => r.title === s.title);
+  };
+  const newest = routinesFor(sessions[sessions.length - 1]).find((r) => r.folder !== null);
+  const inFolder = (s) => !newest || routinesFor(s).some((r) => r.folder === newest.folder);
+
   const lastIdx = {};
   sessions.forEach((s, i) => { lastIdx[s.title] = i; });
   const tracks = Object.keys(lastIdx).sort((a, b) => lastIdx[a] - lastIdx[b]).map((title) => ({
-    title, lastDate: sessions[lastIdx[title]].date,
+    title, lastDate: sessions[lastIdx[title]].date, inFolder: inFolder(sessions[lastIdx[title]]),
     targets: coach.nextTargets(sessions, title).map((t) => Object.assign(t, { jump: jumpFor(t.exercise) })),
     flags: coach.sessionFlags(sessions, lastIdx[title]),
   }));

@@ -62,7 +62,7 @@ function start(port) {
       if (!state.access[tok]) return send(401, { error: "bad token" });
       const page = +u.searchParams.get("page") || 1, size = +u.searchParams.get("pageSize") || 10;
       if (u.pathname === "/v1/exercise_templates") { const all = Object.values(templates); return send(200, { page, page_count: Math.ceil(all.length / size), exercise_templates: all.slice((page - 1) * size, page * size) }); }
-      if (u.pathname === "/v1/routines") return send(200, { page: 1, page_count: 1, routines: [] });
+      if (u.pathname === "/v1/routines") return send(200, { page: 1, page_count: 1, routines: state.routines || [] });
       if (u.pathname === "/v1/workouts") {
         const sorted = workouts.slice().sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
         return send(200, { page, page_count: Math.ceil(sorted.length / Math.min(size, 10)), workouts: sorted.slice((page - 1) * Math.min(size, 10), page * Math.min(size, 10)) });

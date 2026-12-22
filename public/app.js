@@ -11,7 +11,9 @@
     state: "That sign-in link expired or didn't match. Please try again.",
     token: "Hevy didn't accept the sign-in. Please try again.",
   };
-  let S = null, current = null, lastSeen = null, busy = false;
+  let S = null, current = null, lastSeen = null, busy = false, showAll = false;
+  // tabs follow the current routine folder unless "Show all" is on
+  const visible = () => (showAll ? S.tracks : S.tracks.filter((t) => t.inFolder));
 
   async function api(path, opts) {
     const r = await fetch(path, Object.assign({ credentials: "same-origin" }, opts));
@@ -75,9 +77,12 @@
   }
 
   function renderTabs() {
-    $("tabs").innerHTML = S.tracks.map((t, i) =>
+    const list = visible(), hidden = S.tracks.filter((t) => !t.inFolder).length;
+    $("tabs").innerHTML = list.map((t, i) =>
       '<button class="tab" role="tab" aria-selected="' + (t.title === current) + '" data-t="' + esc(t.title) + '">' + esc(t.title) +
-      "<small>" + nice(t.lastDate) + (i === 0 && S.tracks.length > 1 ? " \u00b7 longest ago" : "") + "</small></button>").join("");
+      "<small>" + nice(t.lastDate) + (i === 0 && list.length > 1 ? " \u00b7 longest ago" : "") + "</small></button>").join("") +
+      (hidden ? '<button class="ghost" id="b-all">' + (showAll ? "Current folder only" : "Show all (" + hidden + " more)") + "</button>" : "");
+    if (hidden) $("b-all").addEventListener("click", () => { showAll = !showAll; renderTrack(); });
     $("tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { current = b.dataset.t; renderTrack(); }));
   }
 
@@ -177,7 +182,7 @@
   }
 
   function renderTrack() {
-    const track = S.tracks.find((t) => t.title === current) || S.tracks[0];
+    const track = visible().find((t) => t.title === current) || visible()[0];
     current = track.title; renderTabs(); renderRows(track); renderFlags(track);
   }
 
@@ -190,7 +195,6 @@
     }
     $("source").textContent = "Based on your last " + S.windowDays + " days in Hevy.";
     renderReady(); renderVolume();
-    if (!S.tracks.some((t) => t.title === current)) current = S.tracks[0].title;
     renderTrack();
   }
 

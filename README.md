@@ -19,7 +19,7 @@ It never writes to Hevy. Scopes requested: `read-workout`, `read-routine`, `read
 | `public/` | The page |
 | `test/` | A fake Hevy plus an end-to-end test (`npm test`) |
 
-Rep ranges come from your routine's rep range when it has a low and high (otherwise 8-12). Click a range or jump size in the table to change it. Jump size defaults to 5 lb (2.5 kg) for free weights and 10 lb (5 kg) for machines.
+The workout tabs follow the routine folder of your latest workout, with a button to show the rest. Rep ranges come from your routine's rep range when it has a low and high (otherwise 8-12). Click a range or jump size in the table to change it. Jump size defaults to 5 lb (2.5 kg) for free weights and 10 lb (5 kg) for machines.
 
 Only the last 90 days of workouts are kept. Weights are converted from Hevy's kg and shown in lb or kg. Exercises that aren't weight and reps (cardio, bodyweight only) are ignored.
 

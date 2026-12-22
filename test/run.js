@@ -154,6 +154,20 @@ const ok = (m) => console.log("  ok  " + m);
     r = await req("/api/state"); assert.equal(r.status, 401); ok("disconnect deletes the user and signs out");
     r = await req("/privacy"); assert.equal(r.status, 200); assert((await r.text()).includes("Deleting your data")); ok("privacy notice serves");
 
+    // tabs follow the folder of the latest routine
+    {
+      const again = async () => { const l = await req("/login"); const h = await fetch(l.headers.get("location"), { redirect: "manual" }); const c = new URL(h.headers.get("location")); await req(c.pathname + c.search); return (await (await req("/api/state?tz=UTC")).json()).tracks; };
+      const shown = (tracks) => tracks.filter((t) => t.inFolder).map((t) => t.title).sort();
+      mock.state.expiresIn = 3600;
+      mock.workouts.find((w) => w.id === "WNEW").routine_id = "r-ct"; // matched by id even though the names differ
+      mock.state.routines = [{ id: "r-ct", title: "Chest day", folder_id: 7, exercises: [] }, { id: "r-b", title: "Back", folder_id: 7, exercises: [] }, { id: "r-l", title: "Legs", folder_id: 8, exercises: [] }];
+      assert.deepEqual(shown(await again()), ["Back", "CT"]); ok("tabs show only the current routine folder");
+      await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } });
+      mock.state.routines = [];
+      const all = await again(); assert.equal(shown(all).length, all.length); ok("without folders every workout shows");
+      await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } });
+    }
+
     // removed inside Hevy: data goes, but not because of a problem on our side
     const signIn = async () => { const l = await req("/login"); const h = await fetch(l.headers.get("location"), { redirect: "manual" }); const c = new URL(h.headers.get("location")); await req(c.pathname + c.search); };
     const stored = () => !!JSON.parse(fs.readFileSync(path.join(dir, "users.json"), "utf8")).users["user-1"];
