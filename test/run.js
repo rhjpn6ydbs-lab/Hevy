@@ -175,9 +175,11 @@ const ok = (m) => console.log("  ok  " + m);
       const again = async () => { const l = await req("/login"); const h = await fetch(l.headers.get("location"), { redirect: "manual" }); const c = new URL(h.headers.get("location")); await req(c.pathname + c.search); return (await (await req("/api/state?tz=UTC")).json()).tracks; };
       const shown = (tracks) => tracks.filter((t) => t.inFolder).map((t) => t.title).sort();
       mock.state.expiresIn = 3600;
-      mock.workouts.find((w) => w.id === "WNEW").routine_id = "r-ct"; // matched by id even though the names differ
+      mock.workouts.find((w) => w.id === "WNEW").routine_id = "r-ct"; // the routine has since been renamed
       mock.state.routines = [{ id: "r-ct", title: "Chest day", folder_id: 7, exercises: [] }, { id: "r-b", title: "Back", folder_id: 7, exercises: [] }, { id: "r-l", title: "Legs", folder_id: 8, exercises: [] }];
-      assert.deepEqual(shown(await again()), ["Back", "CT"]); ok("tabs show only the current routine folder");
+      assert.deepEqual(shown(await again()), ["Back", "Chest day"]); ok("tabs show only the current routine folder");
+      const titles = (await (await req("/api/state?tz=UTC")).json()).tracks.map((t) => t.title);
+      assert(titles.includes("Chest day")); ok("a workout goes by its routine's current name");
       await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } });
       mock.state.routines = [];
       const all = await again(); assert.equal(shown(all).length, all.length); ok("without folders every workout shows");

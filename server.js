@@ -253,6 +253,9 @@ function buildState(user, unit, tz) {
 
   const ws = Object.values(user.workouts || {}).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const sessions = [];
+  // A workout goes by its routine's current name, so renaming a routine keeps its history together.
+  const routines = user.routines || [];
+  const nameNow = new Map(routines.map((r) => [r.id, r.title]));
   ws.forEach((w) => {
     const lifts = {};
     w.ex.forEach((e) => {
@@ -262,7 +265,7 @@ function buildState(user, unit, tz) {
       const sets = e.s.filter((s) => s[0] !== "w").map((s) => [conv(s[1]), s[2]]);
       if (sets.length) lifts[e.n] = (lifts[e.n] || []).concat(sets);
     });
-    if (Object.keys(lifts).length) sessions.push({ date: fmt.format(new Date(w.start)), title: w.title, routine: w.routine, lifts });
+    if (Object.keys(lifts).length) sessions.push({ date: fmt.format(new Date(w.start)), title: nameNow.get(w.routine) || w.title, routine: w.routine, lifts });
   });
   if (!sessions.length) return { empty: true, unit };
 
@@ -285,7 +288,6 @@ function buildState(user, unit, tz) {
 
   // "Current folder" = the folder of the routine behind the latest lifting workout.
   // Workouts are matched to routines by id, falling back to the name.
-  const routines = user.routines || [];
   const routinesFor = (s) => {
     const byId = routines.filter((r) => r.id === s.routine);
     return byId.length ? byId : routines.filter((r) => r.title === s.title);
