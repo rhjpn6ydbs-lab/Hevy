@@ -316,13 +316,14 @@ async function handleWebhook(req, res) {
   const got = String(req.headers["hevy-signature"] || "");
   const want = "sha256=" + crypto.createHmac("sha256", CLIENT_SECRET).update(raw).digest("hex");
   if (!CLIENT_SECRET || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+    console.log("webhook rejected: bad or missing signature");
     res.writeHead(401); return res.end("bad signature");
   }
   res.writeHead(200); res.end("ok"); // answer inside Hevy's 5 second window, work afterwards
   let evt; try { evt = JSON.parse(raw.toString("utf8")); } catch (e) { return; }
-  if (evt.type !== "workout.created" || !evt.workoutId) return;
+  if (evt.type !== "workout.created" || !evt.workoutId) return console.log("webhook ignored: not a new workout");
   const user = db.users[evt.userId];
-  if (!user) return;
+  if (!user) return console.log("webhook ignored: that user isn't connected here");
   withLock("sync:" + user.id, async () => {
     const j = await hevy(user, "/workouts/" + encodeURIComponent(evt.workoutId));
     const w = j.workout || j;
@@ -331,6 +332,7 @@ async function handleWebhook(req, res) {
     user.lastWorkoutAt = Math.max(user.lastWorkoutAt || 0, Date.parse(w.start_time) || Date.now());
     user.webhookAt = Date.now();
     save();
+    console.log("webhook: new workout synced");
   }).catch((e) => console.error("webhook sync failed:", e.message));
 }
 
