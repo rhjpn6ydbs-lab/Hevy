@@ -17,6 +17,7 @@ const API = (env.HEVY_API_BASE || "https://api.hevyapp.com/v1").replace(/\/$/, "
 const SECRET = env.SESSION_SECRET || crypto.createHash("sha256").update("session:" + CLIENT_SECRET).digest("hex");
 const SECURE = BASE_URL.startsWith("https://");
 const WINDOW_DAYS = 90;
+const SYNC_VERSION = 2; // raise to make every stored user reread their history once
 const DATA_DIR = env.DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "users.json");
 const KG_TO_LB = 2.2046226218;
@@ -180,22 +181,38 @@ async function syncUser(user, { full = false } = {}) {
     const cutoff = now - WINDOW_DAYS * 86400e3;
     const haveAll = user.workouts && Object.keys(user.workouts).length > 0;
     const stale = now - (user.fullSyncAt || 0) > 24 * 3600e3;
-    const doFull = full || !haveAll || stale;
-    const maxPages = doFull ? 40 : 2;
-    const got = {};
-    for (let page = 1; page <= maxPages; page++) {
-      const j = await hevy(user, `/workouts?page=${page}&pageSize=10`);
-      const list = firstArray(j, "workouts");
-      let oldest = Infinity;
-      list.forEach((w) => {
-        const ts = Date.parse(w.start_time);
-        oldest = Math.min(oldest, ts);
-        if (ts >= cutoff) got[w.id] = compact(w);
+    // Between full syncs, ask what changed: new and edited workouts, and deleted ones.
+    let doFull = full || !haveAll || stale || user.syncVersion !== SYNC_VERSION;
+    if (!doFull) {
+      const since = new Date((user.syncedAt || 0) - 5 * 60e3).toISOString(); // overlap covers clock drift
+      const events = [];
+      for (let page = 1; ; page++) {
+        const j = await hevy(user, `/workouts/events?page=${page}&pageSize=10&since=${encodeURIComponent(since)}`);
+        const list = firstArray(j, "events");
+        events.push(...list);
+        if (!list.length || page >= (j.page_count || 1)) break;
+        if (page >= 5) { doFull = true; break; } // too much changed: just reread everything
+      }
+      if (!doFull) events.reverse().forEach((e) => { // newest first, so apply oldest first
+        if (e.type === "deleted") delete user.workouts[e.id];
+        else if (e.workout) user.workouts[e.workout.id] = compact(e.workout);
       });
-      if (!list.length || page >= (j.page_count || 1) || oldest < cutoff) break;
     }
-    if (doFull) { user.workouts = got; user.fullSyncAt = now; }
-    else Object.assign(user.workouts, got);
+    if (doFull) {
+      const got = {};
+      for (let page = 1; page <= 40; page++) {
+        const j = await hevy(user, `/workouts?page=${page}&pageSize=10`);
+        const list = firstArray(j, "workouts");
+        let oldest = Infinity;
+        list.forEach((w) => {
+          const ts = Date.parse(w.start_time);
+          oldest = Math.min(oldest, ts);
+          if (ts >= cutoff) got[w.id] = compact(w);
+        });
+        if (!list.length || page >= (j.page_count || 1) || oldest < cutoff) break;
+      }
+      user.workouts = got; user.fullSyncAt = now; user.syncVersion = SYNC_VERSION;
+    }
     // forget anything that has aged out of the window
     Object.keys(user.workouts).forEach((id) => { if (Date.parse(user.workouts[id].start) < cutoff) delete user.workouts[id]; });
     user.syncedAt = now;
@@ -407,7 +424,7 @@ async function route(req, res) {
     const tz = validTz(url.searchParams.get("tz") || "UTC");
     const unit = (user.settings && user.settings.unit) === "kg" ? "kg" : "lb";
     const age = Date.now() - (user.syncedAt || 0);
-    if (!user.workouts || age > 120000 || url.searchParams.get("refresh") === "1") {
+    if (!user.workouts || user.syncVersion !== SYNC_VERSION || age > 120000 || url.searchParams.get("refresh") === "1") {
       try { await syncUser(user, { full: url.searchParams.get("refresh") === "1" && age > 30000 }); }
       catch (e) { if (e.status === 401 || !user.workouts) throw e; console.error("sync failed:", e.message); }
     }

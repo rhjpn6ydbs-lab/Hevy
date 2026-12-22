@@ -149,6 +149,22 @@ const ok = (m) => console.log("  ok  " + m);
     const rs = await Promise.all([req("/api/state?tz=UTC"), req("/api/state?tz=UTC"), req("/api/state?tz=UTC&refresh=1")]);
     assert(rs.every((x) => x.status === 200), "concurrent requests: " + rs.map((x) => x.status)); ok("concurrent requests share one refresh (no double use of the refresh token)");
 
+    // a workout deleted or edited in Hevy changes here too, without a full reread
+    {
+      const state = async () => (await req("/api/state?tz=UTC&refresh=1")).json();
+      const gone = mock.workouts.splice(mock.workouts.findIndex((w) => w.id === "WNEW"), 1)[0];
+      const before = await state(); // synced moments ago, so this is a quick sync
+      mock.state.events = [{ type: "deleted", id: "WNEW" }];
+      mock.state.log.length = 0;
+      const after = await state();
+      assert(mock.state.log.includes("GET /v1/workouts/events") && !mock.state.log.includes("GET /v1/workouts"), "quick sync");
+      assert.equal(after.sessionCount, before.sessionCount - 1); ok("a workout deleted in Hevy disappears");
+      mock.state.events = [{ type: "updated", workout: Object.assign({}, gone, { title: "Renamed" }) }];
+      assert((await state()).tracks.some((t) => t.title === "Renamed")); ok("an edited workout updates");
+      mock.state.events = [];
+      mock.workouts.push(gone);
+    }
+
     // disconnect
     r = await req("/disconnect", { method: "POST", headers: { "x-requested-with": "coach" } }); assert.equal(r.status, 200);
     r = await req("/api/state"); assert.equal(r.status, 401); ok("disconnect deletes the user and signs out");
