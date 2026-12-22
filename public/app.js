@@ -4,7 +4,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "UTC";
   const nice = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const ACTION = { add_reps: "+ reps", add_weight: "+ weight", reduce_weight: "\u2212 weight" };
+  const ACTION = { add_reps: "Add reps", add_weight: "Add weight", reduce_weight: "Go lighter" };
+  const title = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const MSG = {
     declined: "You declined the connection, so nothing was shared.",
     state: "That sign-in link expired or didn't match. Please try again.",
@@ -53,12 +54,17 @@
   }
 
   function renderReady() {
-    const r = S.readiness;
-    $("ready").innerHTML =
-      '<div><span class="badge ' + r.call + '">' + r.call.toUpperCase() + "</span>" +
-      '<div class="big">' + ({ go: "Train", watch: "Train, but watch it", rest: "Time to rest" }[r.call]) + "</div></div>" +
-      '<div style="flex:1;min-width:240px"><div>As of ' + nice(r.date) + ": " + r.streak + " lifting day" + (r.streak === 1 ? "" : "s") + " in a row.</div><div><strong>" + esc(r.advice) + "</strong></div>" +
-      (r.reasons.length ? "<ul>" + r.reasons.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "<div class='why'>No warning signs.</div>") + "</div>";
+    const r = S.readiness, el = $("ready");
+    const stat = (value, label) => '<div class="stat"><b>' + value + "</b><span>" + label + "</span></div>";
+    el.className = "today " + r.call;
+    el.innerHTML =
+      '<p class="eyebrow">Today</p>' +
+      '<p class="headline">' + ({ go: "Good to train", watch: "Train, but watch it", rest: "Time to rest" }[r.call]) + "</p>" +
+      '<p class="advice">' + esc(r.advice) + "</p>" +
+      (r.reasons.length ? "<ul>" + r.reasons.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+      '<div class="stats">' + stat(nice(r.date), "last workout") +
+      stat(r.streak, "lifting day" + (r.streak === 1 ? "" : "s") + " in a row") +
+      stat(S.sessionCount, "workouts in " + S.windowDays + " days") + "</div>";
   }
 
   function renderTabs() {
@@ -68,20 +74,20 @@
     $("tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { current = b.dataset.t; renderTrack(); }));
   }
 
-  const reps = (a) => a.join(", ");
   function renderRows(track) {
     const u = S.unit;
+    const next = (g, extra) => '<div class="next' + extra + '"><span class="weight">' + g.weight + " " + u + "</span>" +
+      g.target.map((n) => '<span class="rep">' + n + "</span>").join("") + "</div>" +
+      '<div class="last">Last time ' + g.last_weight + " " + u + " \u00d7 " + g.last.join(", ") + "</div>";
+    const edit = (kind, ex, text) => '<button class="edit" data-k="' + kind + '" data-ex="' + esc(ex) + '">' + text + "</button>";
     $("rows").innerHTML = track.targets.map((t) => {
-      const prim = t.groups.find((g) => g.primary), rest = t.groups.filter((g) => !g.primary);
-      const cell = (fn) => "<div>" + fn(prim) + "</div>" + rest.map((g) => '<div class="also">' + fn(g) + "</div>").join("");
-      const warm = t.warmups.length ? '<span class="meta">warm-up: ' + t.warmups.map((w) => w[0] + "\u00d7" + w[1]).join(", ") + "</span>" : "";
-      return "<tr><td class='ex'>" + esc(t.exercise) +
-        '<span class="meta">range <button class="edit" data-k="range" data-ex="' + esc(t.exercise) + '">' + t.range[0] + "-" + t.range[1] + "</button>" +
-        ' \u00b7 jump <button class="edit" data-k="jump" data-ex="' + esc(t.exercise) + '">' + t.jump + " " + u + "</button></span>" + warm + "</td>" +
-        "<td class='num'>" + cell((g) => g.last_weight + " " + u + " \u00d7 " + reps(g.last)) + "</td>" +
-        "<td class='num'>" + cell((g) => "<strong>" + g.weight + " " + u + " \u00d7 " + reps(g.target) + "</strong>" +
-          '<span class="chip ' + g.action + '">' + ACTION[g.action] + "</span>") + "</td>" +
-        "<td class='why hide'>" + esc(prim.why.replace(/ lb\b/g, " " + u)) + "</td></tr>";
+      const prim = t.groups.find((g) => g.primary), others = t.groups.filter((g) => !g.primary);
+      const warm = t.warmups.length ? '<div class="last">Warm-up ' + t.warmups.map((w) => w[0] + " \u00d7 " + w[1]).join(", ") + "</div>" : "";
+      return '<article class="lift"><div class="lift-top"><h3>' + esc(t.exercise) + "</h3>" +
+        '<span class="chip ' + prim.action + '">' + ACTION[prim.action] + "</span></div>" +
+        next(prim, "") + others.map((g) => next(g, " also")).join("") + warm +
+        '<div class="meta">Rep range ' + edit("range", t.exercise, t.range[0] + "-" + t.range[1]) +
+        " \u00a0 Jump " + edit("jump", t.exercise, t.jump + " " + u) + "</div></article>";
     }).join("");
     $("rows").querySelectorAll(".edit").forEach((b) => b.addEventListener("click", () => startEdit(b, track)));
   }
@@ -121,22 +127,24 @@
   }
 
   function renderFlags(track) {
-    $("flag-for").textContent = "(" + track.title + ", " + nice(track.lastDate) + " vs. the one before)";
-    const LABEL = { regression: "Dropped", skipped: "Skipped", fewer_sets: "Fewer sets" };
+    $("flag-for").textContent = track.title + " on " + nice(track.lastDate) + ", compared with the time before";
+    const LABEL = { regression: "Reps dropped", skipped: "Skipped", fewer_sets: "Fewer sets" };
     $("flags").innerHTML = track.flags.length
-      ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span> <strong>" + esc(f[1]) + "</strong>, " + esc(f[2]) + "</li>").join("")
-      : "<li class='why'>Nothing flagged.</li>";
+      ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192")) + "</li>").join("")
+      : '<li class="clear">Nothing to flag.</li>';
   }
 
   function renderVolume() {
-    const max = 32;
-    $("h-vol").textContent = "Hard sets per muscle, 7 days to " + nice(S.volumeEnd);
-    $("vol").innerHTML = S.volume.map(([m, v, lo, hi, st]) =>
-      "<div>" + esc(m) + "</div>" +
-      '<div class="track" role="img" aria-label="' + esc(m) + ": " + v + " sets, typical " + lo + " to " + hi + '">' +
-      '<div class="tband" style="left:' + (lo / max * 100) + "%;width:" + ((hi - lo) / max * 100) + '%"></div>' +
+    const max = 32, WORD = { low: "below range", ok: "in range", high: "above range" };
+    $("h-vol").textContent = "Sets per muscle, week to " + nice(S.volumeEnd);
+    $("vol").innerHTML = S.volume.filter((r) => r[1] > 0).map(([m, v, lo, hi, st]) =>
+      '<div class="row"><div>' + esc(title(m)) + "</div>" +
+      '<div class="bar" role="img" aria-label="' + esc(m) + ": " + v + " sets, typical " + lo + " to " + hi + '">' +
+      '<div class="band" style="left:' + (lo / max * 100) + "%;width:" + ((hi - lo) / max * 100) + '%"></div>' +
       '<div class="fill ' + st + '" style="width:' + Math.min(100, v / max * 100) + '%"></div></div>' +
-      '<div class="st ' + st + '">' + v + " \u00b7 " + st + "</div>").join("");
+      '<div class="st ' + st + '">' + v + " sets \u00b7 <b>" + WORD[st] + "</b></div></div>").join("");
+    const none = S.volume.filter((r) => r[1] === 0 && r[4] === "low").map((r) => r[0]);
+    $("vol-none").textContent = none.length ? "Not trained this week: " + none.join(", ") + "." : "";
   }
 
   function renderTrack() {
@@ -150,7 +158,7 @@
       $("source").textContent = "Connected, but no weight-and-reps workouts in the last 90 days yet. Log one in Hevy and it will show up here.";
       $("app").hidden = true; return;
     }
-    $("source").textContent = S.sessionCount + " sessions in the last " + S.windowDays + " days. Weights in " + S.unit + ".";
+    $("source").textContent = "Based on your last " + S.windowDays + " days in Hevy.";
     renderReady(); renderVolume();
     if (!S.tracks.some((t) => t.title === current)) current = S.tracks[0].title;
     renderTrack();
