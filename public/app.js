@@ -11,7 +11,7 @@
     state: "That sign-in link expired or didn't match. Please try again.",
     token: "Hevy didn't accept the sign-in. Please try again.",
   };
-  let S = null, current = null, lastSeen = null, busy = false, showAll = false;
+  let S = null, current = null, lastSeen = null, busy = false, showAll = false, openMuscle = null;
   // tabs follow the current routine folder unless "Show all" is on
   const visible = () => (showAll ? S.tracks : S.tracks.filter((t) => t.inFolder));
 
@@ -166,19 +166,68 @@
       "<small>" + word + "</small></div>";
   }
 
+  // The opened card: 30 days of 7-day set counts, with the typical range and the average.
+  function monthChart(lo, hi, month) {
+    const d = month.daily, dates = S.monthDates;
+    const top = Math.max(hi, month.avg, ...d, 1) * 1.1;
+    const x = (i) => (d.length < 2 ? 100 : (i * 100) / (d.length - 1)), y = (v) => 100 - (v / top) * 100;
+    const line = (v, cls) => '<line class="' + cls + '" x1="0" x2="100" y1="' + y(v) + '" y2="' + y(v) + '"/>';
+    const tick = (v) => '<span style="top:' + y(v) + '%">' + v + "</span>";
+    return '<div class="detail"><p class="avg">' + S.monthDays + "-day average: <b>" + month.avg + " sets a week</b></p>" +
+      '<div class="plot"><div class="ticks">' + tick(hi) + (lo ? tick(lo) : "") + tick(0) + "</div>" +
+      '<div class="area"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Sets in the 7 days up to each date: ' + d.join(", ") + '">' +
+      line(0, "base") + line(hi, "floor") + (lo ? line(lo, "floor") : "") + line(month.avg, "mean") +
+      '<polyline points="' + d.map((v, i) => x(i).toFixed(2) + "," + y(v).toFixed(2)).join(" ") + '"/></svg>' +
+      '<i class="dot" style="left:' + x(d.length - 1) + "%;top:" + y(d[d.length - 1]) + '%"></i></div></div>' +
+      '<div class="dates"><span>' + nice(dates[0]) + "</span><span>" + nice(dates[dates.length - 1]) + "</span></div>" +
+      '<p class="read" aria-live="polite">Touch the chart to see any day.</p>' +
+      '<p class="key"><span class="k-line">Sets in the past 7 days</span><span class="k-mean">Average</span><span class="k-floor">Typical range</span></p></div>';
+  }
+
+  // Move along the chart to read one day.
+  function scrub(detail, month) {
+    const area = detail.querySelector(".area"), dot = area.querySelector(".dot");
+    const top = parseFloat(dot.style.top), last = month.daily[month.daily.length - 1];
+    const hi = Math.max(1, month.daily.length - 1);
+    const scale = top < 100 && last ? (100 - top) / last : null;
+    const move = (e) => {
+      const r = area.getBoundingClientRect();
+      const i = Math.max(0, Math.min(month.daily.length - 1, Math.round(((e.clientX - r.left) / r.width) * hi)));
+      const v = month.daily[i];
+      const pts = area.querySelector("polyline").getAttribute("points").split(" ")[i].split(",");
+      dot.style.left = pts[0] + "%"; dot.style.top = pts[1] + "%";
+      detail.querySelector(".read").textContent = nice(S.monthDates[i]) + ": " + v + (v === 1 ? " set" : " sets") + " in the past 7 days";
+    };
+    area.addEventListener("pointerdown", move);
+    area.addEventListener("pointermove", move);
+  }
+
   function renderVolume() {
     const max = 32, WORD = { low: "below range", ok: "in range", high: "above range" };
     $("h-vol").textContent = "Sets per muscle, week to " + nice(S.volumeEnd);
     const trained = (r) => r[1] > 0 || r[5].some((v) => v > 0);
     const weeks = S.volume.length ? S.volume[0][5].length : 0;
     $("vol-trend").textContent = weeks < 2 ? "Trend lines appear after two weeks of workouts."
-      : "Lines show the last " + weeks + " weeks, oldest to newest. The dashed line is the bottom of the typical range.";
-    $("vol").innerHTML = S.volume.filter(trained).map(([m, v, lo, hi, st, trend]) =>
-      '<div class="row"><div>' + esc(title(m)) + "</div>" + spark(trend, lo, st) +
+      : "Lines show the last " + weeks + " weeks, oldest to newest. The dashed line is the bottom of the typical range. Tap a muscle for its last 30 days.";
+    $("vol").innerHTML = S.volume.filter(trained).map(([m, v, lo, hi, st, trend, month]) =>
+      '<div class="row' + (m === openMuscle ? " open" : "") + '" data-m="' + esc(m) + '"><button class="name" aria-expanded="' + (m === openMuscle) + '">' + esc(title(m)) + "</button>" + spark(trend, lo, st) +
       '<div class="bar" role="img" aria-label="' + esc(m) + ": " + v + " sets, typical " + lo + " to " + hi + '">' +
       '<div class="band" style="left:' + (lo / max * 100) + "%;width:" + ((hi - lo) / max * 100) + '%"></div>' +
       '<div class="fill ' + st + '" style="width:' + Math.min(100, v / max * 100) + '%"></div></div>' +
-      '<div class="st ' + st + '">' + v + (v === 1 ? " set" : " sets") + " \u00b7 <b>" + WORD[st] + "</b></div></div>").join("");
+      '<div class="st ' + st + '">' + v + (v === 1 ? " set" : " sets") + " \u00b7 <b>" + WORD[st] + "</b></div>" +
+      (m === openMuscle ? monthChart(lo, hi, month) : "") + "</div>").join("");
+    $("vol").querySelectorAll(".row").forEach((row) => {
+      const m = row.dataset.m, detail = row.querySelector(".detail");
+      if (detail) scrub(detail, S.volume.find((r) => r[0] === m)[6]);
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".detail")) return;
+        openMuscle = openMuscle === m ? null : m;
+        renderVolume();
+        const now = $("vol").querySelector('[data-m="' + m + '"]');
+        now.querySelector(".name").focus({ preventScroll: true });
+        now.scrollIntoView({ block: "nearest" });
+      });
+    });
     const none = S.volume.filter((r) => !trained(r) && r[4] === "low").map((r) => r[0]);
     $("vol-none").textContent = none.length ? "No sets logged for: " + none.join(", ") + "." : "";
   }

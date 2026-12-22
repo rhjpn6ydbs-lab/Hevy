@@ -78,6 +78,11 @@ const ok = (m) => console.log("  ok  " + m);
     assert.deepEqual(c2.weeklyTrend([at("2026-03-02", 2), at("2026-03-08", 1), at("2026-03-15", 4)], "2026-03-15").chest, [3, 4]);
     assert.deepEqual(c2.weeklyTrend([at("2026-03-15", 4)], "2026-03-15").chest, [4]);
     assert(s.volume.every((v) => Array.isArray(v[5]) && v[5][v[5].length - 1] === v[1])); ok("weekly trend matches this week's sets and skips unlogged history");
+    const mt = c2.monthTrend([at("2026-03-01", 2), at("2026-03-15", 4)], "2026-03-15");
+    assert.equal(mt.days, 15); assert.equal(mt.dates.length, 9); assert.equal(mt.dates[0], "2026-03-07");
+    assert.deepEqual(mt.muscles.chest.daily, [2, 0, 0, 0, 0, 0, 0, 0, 4]); assert.equal(mt.muscles.chest.avg, 2.8);
+    assert.equal(c2.monthTrend([at("2026-01-01", 1), at("2026-03-15", 30)], "2026-03-15").muscles.chest.avg, 7);
+    assert(s.volume.every((v) => v[6].daily.length === s.monthDates.length && v[6].daily[v[6].daily.length - 1] === v[1])); ok("30-day view ends on this week's sets and averages per week");
     r = await req("/favicon.svg"); assert.equal(r.status, 200); ok("favicon serves");
 
     // going lighter restarts at the bottom of the range, not the top

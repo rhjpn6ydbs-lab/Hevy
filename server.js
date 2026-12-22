@@ -311,11 +311,13 @@ function buildState(user, unit, tz) {
     readiness.reasons = readiness.reasons.filter((r) => !r.includes("lifting days"));
   }
   const trend = coach.weeklyTrend(sessions, latest.date);
+  const month = coach.monthTrend(sessions, latest.date);
   return {
     unit, sessionCount: sessions.length, latest: { title: latest.title, date: latest.date },
     readiness,
     tracks,
-    volume: coach.volumeReport(sessions, latest.date).map((r) => [nice(r[0]), ...r.slice(1), trend[r[0]]]),
+    volume: coach.volumeReport(sessions, latest.date).map((r) => [nice(r[0]), ...r.slice(1), trend[r[0]], month.muscles[r[0]]]),
+    monthDates: month.dates, monthDays: month.days,
     volumeEnd: latest.date,
     windowDays: WINDOW_DAYS,
   };
