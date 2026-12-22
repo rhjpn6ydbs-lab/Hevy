@@ -298,7 +298,7 @@ function buildState(user, unit, tz) {
   const lastIdx = {};
   sessions.forEach((s, i) => { lastIdx[s.title] = i; });
   const tracks = Object.keys(lastIdx).sort((a, b) => lastIdx[a] - lastIdx[b]).map((title) => ({
-    title, lastDate: sessions[lastIdx[title]].date, inFolder: inFolder(sessions[lastIdx[title]]),
+    title, lastDate: sessions[lastIdx[title]].date, first: sessions.filter((s) => s.title === title).length === 1, inFolder: inFolder(sessions[lastIdx[title]]),
     targets: coach.nextTargets(sessions, title).map((t) => Object.assign(t, { jump: jumpFor(t.exercise) })),
     flags: coach.sessionFlags(sessions, lastIdx[title]),
   }));
@@ -334,7 +334,8 @@ function body(req, limit = 200000) {
 }
 const json = (res, status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
 const redirect = (res, to) => { res.writeHead(302, { location: to }); res.end(); };
-const PAGE = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+const PAGE = fs.readFileSync(path.join(__dirname, "public", "index.html")).toString().replace(/__BASE__/g, BASE_URL);
+const PNG = Object.fromEntries(["/apple-touch-icon.png", "/og.png"].map((f) => [f, fs.readFileSync(path.join(__dirname, "public", f.slice(1)))]));
 const PRIVACY = fs.readFileSync(path.join(__dirname, "public", "privacy.html"));
 const ICON = fs.readFileSync(path.join(__dirname, "public", "favicon.svg"));
 const FONT = fs.readFileSync(path.join(__dirname, "public", "space-grotesk.woff2"));
@@ -389,6 +390,7 @@ async function route(req, res) {
   if (p === "/" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PAGE); }
 
   if (p === "/space-grotesk.woff2" && req.method === "GET") { res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" }); return res.end(FONT); }
+  if (Object.hasOwn(PNG, p) && req.method === "GET") { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" }); return res.end(PNG[p]); }
   if (p === "/favicon.svg" && req.method === "GET") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(ICON); }
   if (p === "/privacy" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PRIVACY); }
 

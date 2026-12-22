@@ -73,7 +73,7 @@
       (r.reasons.length ? "<ul>" + r.reasons.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
       '<div class="stats">' + stat(nice(r.date), "last workout") +
       stat(r.streak, "lifting day" + (r.streak === 1 ? "" : "s") + " in a row") +
-      stat(S.sessionCount, "workouts in " + S.windowDays + " days") + "</div>";
+      stat(S.sessionCount, "workout" + (S.sessionCount === 1 ? "" : "s") + " in " + S.windowDays + " days") + "</div>";
   }
 
   function renderTabs() {
@@ -141,16 +141,16 @@
   }
 
   function renderFlags(track) {
-    $("flag-for").textContent = track.title + " on " + nice(track.lastDate) + ", compared with the time before";
+    $("flag-for").textContent = track.title + " on " + nice(track.lastDate) + (track.first ? "" : ", compared with the time before");
     const LABEL = { regression: "Reps dropped", skipped: "Skipped", fewer_sets: "Fewer sets" };
     $("flags").innerHTML = track.flags.length
       ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192").replace(/\d{4}-\d{2}-\d{2}/g, nice)) + "</li>").join("")
-      : '<li class="clear">Nothing to flag.</li>';
+      : '<li class="clear">' + (track.first ? "First one logged, so there is nothing to compare yet." : "Nothing to flag.") + "</li>";
   }
 
   // One small line per muscle: its own scale from zero, dashed line at the bottom of the range.
   function spark(values, lo, st) {
-    if (values.length < 2) return '<div class="spark none">new</div>';
+    if (values.length < 2) return '<div class="spark none"></div>';
     const w = 100, h = 34, top = Math.max(lo, ...values, 1) * 1.1;
     const x = (i) => 3 + (i * (w - 6)) / (values.length - 1), y = (v) => h - 3 - (v / top) * (h - 6);
     const avg = (a) => a.reduce((p, q) => p + q, 0) / a.length;
@@ -203,7 +203,7 @@
   }
 
   function renderVolume() {
-    const max = 32, WORD = { low: "below range", ok: "in range", high: "above range" };
+    const max = 32, WORD = { low: "below range", ok: "in range", high: "above range", optional: "optional", early: "so far" };
     $("h-vol").textContent = "Sets per muscle, week to " + nice(S.volumeEnd);
     const trained = (r) => r[1] > 0 || r[5].some((v) => v > 0);
     const weeks = S.volume.length ? S.volume[0][5].length : 0;
@@ -228,7 +228,7 @@
         now.scrollIntoView({ block: "nearest" });
       });
     });
-    const none = S.volume.filter((r) => !trained(r) && r[4] === "low").map((r) => r[0]);
+    const none = S.volume.filter((r) => !trained(r) && (r[4] === "low" || r[4] === "early")).map((r) => r[0]);
     $("vol-none").textContent = none.length ? "No sets logged for: " + none.join(", ") + "." : "";
   }
 

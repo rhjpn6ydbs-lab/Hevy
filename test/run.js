@@ -84,6 +84,13 @@ const ok = (m) => console.log("  ok  " + m);
     assert.deepEqual(mt.muscles.chest.daily, [2, 0, 0, 0, 0, 0, 0, 0, 4]); assert.equal(mt.muscles.chest.avg, 2.8);
     assert.equal(c2.monthTrend([at("2026-01-01", 1), at("2026-03-15", 30)], "2026-03-15").muscles.chest.avg, 7);
     assert(s.volume.every((v) => v[6].daily.length === s.monthDates.length && v[6].daily[v[6].daily.length - 1] === v[1])); ok("30-day view ends on this week's sets and averages per week");
+    const c5 = require("../lib/coach.js").makeCoach({ targets: { glutes: [0, 16], chest: [10, 20] }, musclesFor: () => [["glutes"], []] });
+    const vr = (n) => c5.volumeReport([{ date: "2026-03-01", title: "A", lifts: { X: Array(n).fill([50, 8]) } }], "2026-03-01").find((v) => v[0] === "glutes")[4];
+    assert.deepEqual([vr(1), vr(20)], ["optional", "high"]); ok("a muscle with no minimum is never called in range");
+    const st = (dates) => c5.volumeReport(dates.map((date) => ({ date, title: "A", lifts: { X: [[50, 8]] } })), dates[dates.length - 1]).find((v) => v[0] === "chest")[4];
+    assert.deepEqual([st(["2026-03-01"]), st(["2026-02-01", "2026-03-01"])], ["early", "low"]); ok("under a week of history is not called below range");
+    for (const f of ["/apple-touch-icon.png", "/og.png"]) { r = await req(f); assert.equal(r.status, 200); assert.equal(Buffer.from(await r.arrayBuffer()).toString("latin1", 1, 4), "PNG"); }
+    assert((await (await req("/")).text()).includes('content="' + BASE + '/og.png"')); ok("home screen icon and link preview are served");
     r = await req("/favicon.svg"); assert.equal(r.status, 200); ok("favicon serves");
 
     // going lighter restarts at the bottom of the range, not the top

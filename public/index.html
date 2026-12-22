@@ -6,6 +6,13 @@
 <title>Next Rep</title>
 <meta name="description" content="Your next weights and reps, rest-day suggestions and weekly sets per muscle, from your own Hevy log.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Next Rep">
+<meta property="og:description" content="Your next weights and reps, worked out from your own Hevy log.">
+<meta property="og:url" content="__BASE__/">
+<meta property="og:image" content="__BASE__/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     color-scheme: light dark;
@@ -140,9 +147,9 @@
   .bar { position: relative; height: 12px; background: var(--soft); border-radius: 6px; overflow: hidden; }
   .bar .band { position: absolute; top: 0; bottom: 0; background: var(--line); }
   .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: var(--go); opacity: .85; }
-  .bar .fill.low { background: var(--watch); } .bar .fill.high { background: var(--rest); }
+  .bar .fill.early, .bar .fill.optional { background: var(--muted); } .spark circle.optional { fill: var(--muted); } .bar .fill.low { background: var(--watch); } .bar .fill.high { background: var(--rest); }
   .st { font-size: 13px; color: var(--muted); text-align: right; }
-  .st b { color: var(--go); } .st.low b { color: var(--watch); } .st.high b { color: var(--rest); }
+  .st b { color: var(--go); } .st.early b, .st.optional b { color: var(--muted); } .st.low b { color: var(--watch); } .st.high b { color: var(--rest); }
 
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; background: var(--accent); color: var(--on-accent); padding: 10px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   @media (max-width: 560px) {
@@ -225,7 +232,7 @@
       <p class="note" id="vol-trend" style="margin:-6px 0 14px"></p>
       <div class="vol" id="vol"></div>
       <p class="note" id="vol-none"></p>
-      <p class="note">The shaded part of each bar is a typical weekly range. Warm-ups don't count, and secondary muscles count half.</p>
+      <p class="note">The shaded part of each bar is a typical weekly range. Warm-ups don't count, and secondary muscles count half. "Optional" muscles have no minimum.</p>
     </section>
   </div>
 
