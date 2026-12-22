@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Progression coach for Hevy</title>
+<meta name="description" content="Your next weights and reps, rest-day suggestions and weekly sets per muscle, from your own Hevy log.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light dark;
@@ -36,6 +38,10 @@
   footer { color: var(--muted); font-size: 12px; margin-top: 24px; text-align: center; }
   ul.plain { padding-left: 18px; margin: 8px 0; }
   .err { color: var(--rest); margin: 0 0 8px; }
+  .how summary { font-weight: 700; cursor: pointer; }
+  .how h3 { font-size: 15px; margin: 18px 0 4px; }
+  .how p { margin: 0 0 8px; font-size: 14px; }
+  .how ul { font-size: 14px; }
 
   .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
   .who img { width: 28px; height: 28px; border-radius: 50%; }
@@ -62,7 +68,7 @@
   .today ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
   .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .stat { flex: 1 1 90px; max-width: 180px; background: var(--card); border-radius: 12px; padding: 10px 14px; }
-  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; white-space: nowrap; }
   .stat span { color: var(--muted); font-size: 12px; }
 
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -82,6 +88,9 @@
   .next.also .weight { font-size: 18px; }
   .last, .meta { color: var(--muted); font-size: 13px; }
   .meta { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .lift { display: flex; flex-direction: column; }
+  .lift .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; }
+  .lift .last:last-of-type { margin-bottom: 12px; }
   .edit { border: 0; background: var(--soft); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-size: 13px; }
   .edit:hover { color: var(--accent); }
   .edit-in { width: 72px; font: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); }
@@ -93,7 +102,12 @@
   .flags .clear { background: var(--go-bg); color: var(--go); }
 
   .vol { display: grid; gap: 12px; }
-  .row { display: grid; grid-template-columns: 110px 1fr 150px; gap: 4px 14px; align-items: center; font-size: 14px; }
+  .spark svg { display: block; width: 100%; height: 34px; overflow: visible; }
+  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .floor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+  .spark circle { fill: var(--go); } .spark circle.low { fill: var(--watch); } .spark circle.high { fill: var(--rest); }
+  .spark small, .spark.none { display: block; color: var(--muted); font-size: 11px; }
+  .row { display: grid; grid-template-columns: 100px 110px 1fr 150px; gap: 4px 14px; align-items: center; font-size: 14px; }
   .bar { position: relative; height: 12px; background: var(--soft); border-radius: 6px; overflow: hidden; }
   .bar .band { position: absolute; top: 0; bottom: 0; background: var(--line); }
   .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: var(--go); opacity: .85; }
@@ -103,9 +117,26 @@
 
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; background: var(--accent); color: var(--on-accent); padding: 10px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   @media (max-width: 560px) {
-    .card, .today { padding: 16px; }
-    .row { grid-template-columns: 1fr auto; }
-    .row .bar { grid-column: 1 / -1; grid-row: 2; }
+    main { padding: 16px 10px 40px; }
+    .card, .today { padding: 14px 12px; }
+    .stat { padding: 10px; }
+    .lifts, .vol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lift { padding: 10px; border-radius: 12px; }
+    .lift-top { flex-direction: column; gap: 6px; }
+    .lift h3 { font-size: 13px; line-height: 1.3; }
+    .chip { font-size: 11px; padding: 1px 8px; }
+    .next { gap: 3px; margin: 8px 0 4px; }
+    .next .weight { flex-basis: 100%; font-size: 22px; margin: 0; }
+    .next.also .weight { font-size: 15px; }
+    .rep { min-width: 24px; padding: 1px 4px; font-size: 13px; border-radius: 6px; }
+    .last, .meta { font-size: 12px; }
+    .meta { padding-top: 8px; }
+    .edit { font-size: 12px; padding: 2px 6px; }
+    .row { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; }
+    .row > :first-child { font-weight: 700; }
+    .row .st { grid-row: 2; text-align: left; font-size: 12px; }
+    .row .bar { grid-row: 3; margin: 2px 0; }
+    .row .spark { grid-row: 4; }
   }
 </style>
 </head>
@@ -116,6 +147,12 @@
     <div class="who" id="who" hidden></div>
   </header>
   <p class="sub" id="source">Your next-session weights and reps, worked out from your own Hevy log.</p>
+
+  <section class="card" id="status" aria-live="polite">
+    <h2 id="status-h">Loading&hellip;</h2>
+    <p id="status-p"></p>
+    <button class="ghost" id="status-retry" hidden>Try again</button>
+  </section>
 
   <section class="card hero" id="landing" hidden>
     <h2>Know what to lift next time</h2>
@@ -148,11 +185,30 @@
 
     <section class="card" aria-labelledby="h-vol">
       <h2 id="h-vol">Weekly sets per muscle</h2>
+      <p class="note" id="vol-trend" style="margin:-6px 0 14px"></p>
       <div class="vol" id="vol"></div>
       <p class="note" id="vol-none"></p>
       <p class="note">The shaded part of each bar is a typical weekly range. Warm-ups don't count, and secondary muscles count half.</p>
     </section>
   </div>
+
+  <details class="card how">
+    <summary>How it works, and what it can't know</summary>
+    <h3>Next weights and reps</h3>
+    <p>Stay at a weight and add reps until every set reaches the top of your rep range, then add weight and start again at the bottom. If most sets fall 3 or more reps short, it suggests going lighter and starting again at the bottom. The range comes from your Hevy routine, or 8 to 12 if there isn't one.</p>
+    <h3>Rest days</h3>
+    <p>It looks at how many days in a row you've lifted, lifts where your average reps fell 20% or more at the same weight, and lifts you skipped or cut short. It takes a strong signal before it suggests rest, and after a full day off it says you're fine to train.</p>
+    <h3>Weekly sets</h3>
+    <p>Counts the 7 days up to your last workout. A set counts once for the main muscle and half for each secondary one. The shaded ranges are general rules of thumb, not a prescription for you.</p>
+    <h3>What it can't know</h3>
+    <ul class="plain">
+      <li>Sleep, soreness, pain, stress, food or how hard a set felt.</li>
+      <li>Cardio, bodyweight and assisted exercises are left out, so rest advice and set counts don't include them.</li>
+      <li>Drop sets count as normal sets. Unmarked lighter sets before your top set may be treated as warm-ups.</li>
+      <li>Workouts are matched by name, so renaming one starts a fresh history.</li>
+    </ul>
+    <p>Treat the numbers as suggestions, not coaching or medical advice. If something hurts, stop and get it checked.</p>
+  </details>
 
   <footer id="foot">Read-only. Nothing is written to Hevy. <a href="/privacy">Privacy</a>. An independent companion app, not made or endorsed by Hevy.</footer>
 </main>

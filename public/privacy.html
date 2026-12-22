@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy - Progression coach for Hevy</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light dark;
@@ -36,6 +37,10 @@
   footer { color: var(--muted); font-size: 12px; margin-top: 24px; text-align: center; }
   ul.plain { padding-left: 18px; margin: 8px 0; }
   .err { color: var(--rest); margin: 0 0 8px; }
+  .how summary { font-weight: 700; cursor: pointer; }
+  .how h3 { font-size: 15px; margin: 18px 0 4px; }
+  .how p { margin: 0 0 8px; font-size: 14px; }
+  .how ul { font-size: 14px; }
 
   .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
   .who img { width: 28px; height: 28px; border-radius: 50%; }
@@ -62,7 +67,7 @@
   .today ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
   .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .stat { flex: 1 1 90px; max-width: 180px; background: var(--card); border-radius: 12px; padding: 10px 14px; }
-  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; white-space: nowrap; }
   .stat span { color: var(--muted); font-size: 12px; }
 
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -82,6 +87,9 @@
   .next.also .weight { font-size: 18px; }
   .last, .meta { color: var(--muted); font-size: 13px; }
   .meta { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .lift { display: flex; flex-direction: column; }
+  .lift .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; }
+  .lift .last:last-of-type { margin-bottom: 12px; }
   .edit { border: 0; background: var(--soft); color: var(--ink); border-radius: 6px; padding: 1px 8px; font-size: 13px; }
   .edit:hover { color: var(--accent); }
   .edit-in { width: 72px; font: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); }
@@ -93,7 +101,12 @@
   .flags .clear { background: var(--go-bg); color: var(--go); }
 
   .vol { display: grid; gap: 12px; }
-  .row { display: grid; grid-template-columns: 110px 1fr 150px; gap: 4px 14px; align-items: center; font-size: 14px; }
+  .spark svg { display: block; width: 100%; height: 34px; overflow: visible; }
+  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .floor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+  .spark circle { fill: var(--go); } .spark circle.low { fill: var(--watch); } .spark circle.high { fill: var(--rest); }
+  .spark small, .spark.none { display: block; color: var(--muted); font-size: 11px; }
+  .row { display: grid; grid-template-columns: 100px 110px 1fr 150px; gap: 4px 14px; align-items: center; font-size: 14px; }
   .bar { position: relative; height: 12px; background: var(--soft); border-radius: 6px; overflow: hidden; }
   .bar .band { position: absolute; top: 0; bottom: 0; background: var(--line); }
   .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: var(--go); opacity: .85; }
@@ -103,9 +116,26 @@
 
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; background: var(--accent); color: var(--on-accent); padding: 10px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   @media (max-width: 560px) {
-    .card, .today { padding: 16px; }
-    .row { grid-template-columns: 1fr auto; }
-    .row .bar { grid-column: 1 / -1; grid-row: 2; }
+    main { padding: 16px 10px 40px; }
+    .card, .today { padding: 14px 12px; }
+    .stat { padding: 10px; }
+    .lifts, .vol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lift { padding: 10px; border-radius: 12px; }
+    .lift-top { flex-direction: column; gap: 6px; }
+    .lift h3 { font-size: 13px; line-height: 1.3; }
+    .chip { font-size: 11px; padding: 1px 8px; }
+    .next { gap: 3px; margin: 8px 0 4px; }
+    .next .weight { flex-basis: 100%; font-size: 22px; margin: 0; }
+    .next.also .weight { font-size: 15px; }
+    .rep { min-width: 24px; padding: 1px 4px; font-size: 13px; border-radius: 6px; }
+    .last, .meta { font-size: 12px; }
+    .meta { padding-top: 8px; }
+    .edit { font-size: 12px; padding: 2px 6px; }
+    .row { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 13px; }
+    .row > :first-child { font-weight: 700; }
+    .row .st { grid-row: 2; text-align: left; font-size: 12px; }
+    .row .bar { grid-row: 3; margin: 2px 0; }
+    .row .spark { grid-row: 4; }
   }
 </style>
 </head>

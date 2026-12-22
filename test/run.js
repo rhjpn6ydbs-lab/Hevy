@@ -37,6 +37,7 @@ const ok = (m) => console.log("  ok  " + m);
   try {
     // page + auth gate
     let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("Progression coach")); ok("page serves");
+    assert((await (await req("/")).text()).includes("what it can't know")); ok("page explains its limits");
     r = await req("/app.js"); assert.equal(r.status, 200); ok("app.js serves");
     r = await req("/api/state"); assert.equal(r.status, 401); ok("state needs sign-in");
 
@@ -69,6 +70,20 @@ const ok = (m) => console.log("  ok  " + m);
     ok("state: " + s.tracks.map((t) => t.title).join(",") + " | readiness " + s.readiness.call + " | streak " + s.readiness.streak);
     console.log("      CT incline:", JSON.stringify(inc.groups.map((g) => [g.last_weight, g.last, "->", g.weight, g.target, g.action])), "range", inc.range);
     assert(s.volume.some((v) => v[0] === "chest"));
+
+    // weekly trend: oldest first, no zeros for time before the first workout
+    const c2 = require("../lib/coach.js").makeCoach({ targets: { chest: [10, 20] }, musclesFor: () => [["chest"], []] });
+    const at = (date, n) => ({ date, title: "A", lifts: { Press: Array(n).fill([100, 8]) } });
+    assert.deepEqual(c2.weeklyTrend([at("2026-03-01", 2), at("2026-03-15", 4)], "2026-03-15").chest, [0, 4]);
+    assert.deepEqual(c2.weeklyTrend([at("2026-03-02", 2), at("2026-03-08", 1), at("2026-03-15", 4)], "2026-03-15").chest, [3, 4]);
+    assert.deepEqual(c2.weeklyTrend([at("2026-03-15", 4)], "2026-03-15").chest, [4]);
+    assert(s.volume.every((v) => Array.isArray(v[5]) && v[5][v[5].length - 1] === v[1])); ok("weekly trend matches this week's sets and skips unlogged history");
+    r = await req("/favicon.svg"); assert.equal(r.status, 200); ok("favicon serves");
+
+    // going lighter restarts at the bottom of the range, not the top
+    const c4 = require("../lib/coach.js").makeCoach({ targets: {}, rangeFor: () => [8, 12], jumpFor: () => 5 });
+    const deload = c4.nextTargets([{ date: "2026-03-01", title: "A", lifts: { Curl: [[70, 7], [70, 5], [70, 5], [70, 4]] } }], "A")[0].groups[0];
+    assert.deepEqual([deload.action, deload.weight, deload.target], ["reduce_weight", 65, [8, 8, 8, 8]]); ok("go lighter targets the bottom of the range");
 
     // rest-day advice
     assert(s.readiness.advice);

@@ -5,7 +5,7 @@ Read-only companion app for [Hevy](https://www.hevyapp.com). It reads your recen
 - **Next-session targets** per workout, using double progression: stay at a weight and add reps until every set reaches the top of the rep range, then add weight and drop back to the bottom of the range.
 - **"What changed last time"**: lifts that were skipped, cut short, or dropped 20%+ in reps at the same weight.
 - **Recovery check and rest days**: watches consecutive lifting days plus those flags, and suggests a rest day when they add up. Once you've had a full day off, it says you're fine to train.
-- **Weekly hard sets per muscle** against typical ranges (warm-ups removed, secondary muscles count half).
+- **Weekly hard sets per muscle** against typical ranges (warm-ups removed, secondary muscles count half), with an 8-week trend line for each.
 - **Updates itself** when you save a workout, via Hevy's app webhook.
 
 It never writes to Hevy. Scopes requested: `read-workout`, `read-routine`, `read-exercise`.

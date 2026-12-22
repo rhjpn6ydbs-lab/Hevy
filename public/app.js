@@ -29,7 +29,14 @@
     clearTimeout(toast.id); toast.id = setTimeout(() => { t.hidden = true; }, 5000);
   }
 
+  function status(heading, text, retry) {
+    $("status").hidden = !heading;
+    $("status-h").textContent = heading || ""; $("status-p").textContent = text || "";
+    $("status-retry").hidden = !retry;
+  }
+
   function showLanding() {
+    status();
     $("landing").hidden = false; $("app").hidden = true; $("who").hidden = true;
     const m = new URLSearchParams(location.search).get("msg");
     $("msg").textContent = MSG[m] || "";
@@ -86,8 +93,8 @@
       return '<article class="lift"><div class="lift-top"><h3>' + esc(t.exercise) + "</h3>" +
         '<span class="chip ' + prim.action + '">' + ACTION[prim.action] + "</span></div>" +
         next(prim, "") + others.map((g) => next(g, " also")).join("") + warm +
-        '<div class="meta">Rep range ' + edit("range", t.exercise, t.range[0] + "-" + t.range[1]) +
-        " \u00a0 Jump " + edit("jump", t.exercise, t.jump + " " + u) + "</div></article>";
+        '<div class="meta"><span>Reps ' + edit("range", t.exercise, t.range[0] + "-" + t.range[1]) + "</span>" +
+        "<span>Jump " + edit("jump", t.exercise, t.jump + " " + u) + "</span></div></article>";
     }).join("");
     $("rows").querySelectorAll(".edit").forEach((b) => b.addEventListener("click", () => startEdit(b, track)));
   }
@@ -130,21 +137,43 @@
     $("flag-for").textContent = track.title + " on " + nice(track.lastDate) + ", compared with the time before";
     const LABEL = { regression: "Reps dropped", skipped: "Skipped", fewer_sets: "Fewer sets" };
     $("flags").innerHTML = track.flags.length
-      ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192")) + "</li>").join("")
+      ? track.flags.map((f) => '<li><span class="kind ' + f[0] + '">' + LABEL[f[0]] + "</span><strong>" + esc(f[1]) + "</strong><br>" + esc(f[2].replace("->", "\u2192").replace(/\d{4}-\d{2}-\d{2}/g, nice)) + "</li>").join("")
       : '<li class="clear">Nothing to flag.</li>';
+  }
+
+  // One small line per muscle: its own scale from zero, dashed line at the bottom of the range.
+  function spark(values, lo, st) {
+    if (values.length < 2) return '<div class="spark none">new</div>';
+    const w = 100, h = 34, top = Math.max(lo, ...values, 1) * 1.1;
+    const x = (i) => 3 + (i * (w - 6)) / (values.length - 1), y = (v) => h - 3 - (v / top) * (h - 6);
+    const avg = (a) => a.reduce((p, q) => p + q, 0) / a.length;
+    let word = "";
+    if (values.length >= 4) {
+      const before = avg(values.slice(0, -2)), now = avg(values.slice(-2));
+      word = now > before * 1.2 ? "\u2191 rising" : now < before * 0.8 ? "\u2193 falling" : "steady";
+    }
+    return '<div class="spark"><svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="Sets per week, oldest first: ' + values.join(", ") + '">' +
+      (lo ? '<line class="floor" x1="0" x2="' + w + '" y1="' + y(lo) + '" y2="' + y(lo) + '"/>' : "") +
+      '<polyline points="' + values.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ") + '"/>' +
+      '<circle class="' + st + '" cx="' + x(values.length - 1) + '" cy="' + y(values[values.length - 1]).toFixed(1) + '" r="3"/></svg>' +
+      "<small>" + word + "</small></div>";
   }
 
   function renderVolume() {
     const max = 32, WORD = { low: "below range", ok: "in range", high: "above range" };
     $("h-vol").textContent = "Sets per muscle, week to " + nice(S.volumeEnd);
-    $("vol").innerHTML = S.volume.filter((r) => r[1] > 0).map(([m, v, lo, hi, st]) =>
-      '<div class="row"><div>' + esc(title(m)) + "</div>" +
+    const trained = (r) => r[1] > 0 || r[5].some((v) => v > 0);
+    const weeks = S.volume.length ? S.volume[0][5].length : 0;
+    $("vol-trend").textContent = weeks < 2 ? "Trend lines appear after two weeks of workouts."
+      : "Lines show the last " + weeks + " weeks, oldest to newest. The dashed line is the bottom of the typical range.";
+    $("vol").innerHTML = S.volume.filter(trained).map(([m, v, lo, hi, st, trend]) =>
+      '<div class="row"><div>' + esc(title(m)) + "</div>" + spark(trend, lo, st) +
       '<div class="bar" role="img" aria-label="' + esc(m) + ": " + v + " sets, typical " + lo + " to " + hi + '">' +
       '<div class="band" style="left:' + (lo / max * 100) + "%;width:" + ((hi - lo) / max * 100) + '%"></div>' +
       '<div class="fill ' + st + '" style="width:' + Math.min(100, v / max * 100) + '%"></div></div>' +
-      '<div class="st ' + st + '">' + v + " sets \u00b7 <b>" + WORD[st] + "</b></div></div>").join("");
-    const none = S.volume.filter((r) => r[1] === 0 && r[4] === "low").map((r) => r[0]);
-    $("vol-none").textContent = none.length ? "Not trained this week: " + none.join(", ") + "." : "";
+      '<div class="st ' + st + '">' + v + (v === 1 ? " set" : " sets") + " \u00b7 <b>" + WORD[st] + "</b></div></div>").join("");
+    const none = S.volume.filter((r) => !trained(r) && r[4] === "low").map((r) => r[0]);
+    $("vol-none").textContent = none.length ? "No sets logged for: " + none.join(", ") + "." : "";
   }
 
   function renderTrack() {
@@ -153,9 +182,10 @@
   }
 
   function render() {
-    $("landing").hidden = true; $("app").hidden = false;
+    $("landing").hidden = true; $("app").hidden = false; status();
     if (S.empty) {
-      $("source").textContent = "Connected, but no weight-and-reps workouts in the last 90 days yet. Log one in Hevy and it will show up here.";
+      $("source").textContent = "Connected to Hevy.";
+      status("No lifts to work from yet", "There are no weight-and-reps workouts in your last 90 days. Save one in Hevy and it will show up here.");
       $("app").hidden = true; return;
     }
     $("source").textContent = "Based on your last " + S.windowDays + " days in Hevy.";
@@ -175,10 +205,12 @@
       else if (manual) toast("Up to date.");
     } catch (e) {
       if (e.auth) showLanding();
-      else { toast(e.message); }
+      else if (S) toast(e.message);
+      else status("Couldn't load your workouts", "Hevy may be busy. Wait a minute, then try again.", true);
     } finally { busy = false; }
   }
 
+  $("status-retry").addEventListener("click", () => { status("Loading your workouts\u2026", "This can take a few seconds."); load(); });
   load();
   setInterval(() => { if (!document.hidden && S) load(); }, 45000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && S) load(); });

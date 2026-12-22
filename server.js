@@ -246,7 +246,7 @@ function buildState(user, unit, tz) {
     });
     if (Object.keys(lifts).length) sessions.push({ date: fmt.format(new Date(w.start)), title: w.title, lifts });
   });
-  if (!sessions.length) return { empty: true };
+  if (!sessions.length) return { empty: true, unit };
 
   const rangeFor = (track, ex) => {
     if (over[track + "|" + ex]) return over[track + "|" + ex];
@@ -276,11 +276,16 @@ function buildState(user, unit, tz) {
   const readiness = coach.readiness(sessions);
   const daysSince = Math.round((Date.parse(fmt.format(new Date())) - Date.parse(latest.date)) / 86400e3);
   Object.assign(readiness, coach.restAdvice(readiness.call, daysSince));
+  if (daysSince >= 2) { // a full day off ends the streak, so don't keep warning about it
+    readiness.streak = 0;
+    readiness.reasons = readiness.reasons.filter((r) => !r.includes("lifting days"));
+  }
+  const trend = coach.weeklyTrend(sessions, latest.date);
   return {
     unit, sessionCount: sessions.length, latest: { title: latest.title, date: latest.date },
     readiness,
     tracks,
-    volume: coach.volumeReport(sessions, latest.date).map((r) => [nice(r[0]), ...r.slice(1)]),
+    volume: coach.volumeReport(sessions, latest.date).map((r) => [nice(r[0]), ...r.slice(1), trend[r[0]]]),
     volumeEnd: latest.date,
     windowDays: WINDOW_DAYS,
   };
@@ -299,6 +304,7 @@ const json = (res, status, obj) => { res.writeHead(status, { "content-type": "ap
 const redirect = (res, to) => { res.writeHead(302, { location: to }); res.end(); };
 const PAGE = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 const PRIVACY = fs.readFileSync(path.join(__dirname, "public", "privacy.html"));
+const ICON = fs.readFileSync(path.join(__dirname, "public", "favicon.svg"));
 const APPJS = fs.readFileSync(path.join(__dirname, "public", "app.js"));
 const SEC_HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
@@ -349,6 +355,7 @@ async function route(req, res) {
   }
   if (p === "/" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PAGE); }
 
+  if (p === "/favicon.svg" && req.method === "GET") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(ICON); }
   if (p === "/privacy" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PRIVACY); }
 
   if (p === "/login" && req.method === "GET") {
