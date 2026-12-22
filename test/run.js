@@ -39,6 +39,7 @@ const ok = (m) => console.log("  ok  " + m);
     let r = await req("/"); assert.equal(r.status, 200); assert((await r.text()).includes("<h1>Next Rep</h1>")); ok("page serves");
     assert((await (await req("/")).text()).includes("what it can't know")); ok("page explains its limits");
     r = await req("/app.js"); assert.equal(r.status, 200); ok("app.js serves");
+    r = await req("/space-grotesk.woff2"); assert.equal(r.status, 200); assert.equal(Buffer.from(await r.arrayBuffer()).toString("latin1", 0, 4), "wOF2"); ok("font serves from our own domain");
     r = await req("/api/state"); assert.equal(r.status, 401); ok("state needs sign-in");
 
     // sign in

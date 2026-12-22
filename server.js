@@ -337,6 +337,7 @@ const redirect = (res, to) => { res.writeHead(302, { location: to }); res.end();
 const PAGE = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 const PRIVACY = fs.readFileSync(path.join(__dirname, "public", "privacy.html"));
 const ICON = fs.readFileSync(path.join(__dirname, "public", "favicon.svg"));
+const FONT = fs.readFileSync(path.join(__dirname, "public", "space-grotesk.woff2"));
 const APPJS = fs.readFileSync(path.join(__dirname, "public", "app.js"));
 const SEC_HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
@@ -387,6 +388,7 @@ async function route(req, res) {
   }
   if (p === "/" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PAGE); }
 
+  if (p === "/space-grotesk.woff2" && req.method === "GET") { res.writeHead(200, { "content-type": "font/woff2", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" }); return res.end(FONT); }
   if (p === "/favicon.svg" && req.method === "GET") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(ICON); }
   if (p === "/privacy" && req.method === "GET") { res.writeHead(200, SEC_HEADERS); return res.end(PRIVACY); }
 
